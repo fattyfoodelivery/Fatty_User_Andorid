@@ -123,6 +123,9 @@
             android:name=".ui.views.activities.account_setting.help_center.HelpCenterActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.views.activities.account_setting.ratings.MyRatingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.views.activities.track.TrackOrderParcelActivity"
             android:exported="false" />
         <activity

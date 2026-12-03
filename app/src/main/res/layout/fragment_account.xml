@@ -318,6 +318,47 @@
                 android:layout_height="1dp"
                 android:background="@color/natural_200"/>
             <LinearLayout
+                android:id="@+id/ll_rating"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/white"
+                android:weightSum="1"
+                android:padding="8dp"
+                android:layout_marginTop="1dp"
+                android:layout_gravity="center_vertical">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.1"
+                    app:srcCompat="@drawable/ic_rating" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/fatty_regular"
+                    android:text="@string/txt_ratings"
+                    android:textColor="@color/text_primary_01"
+                    android:textSize="16sp"
+                    android:layout_marginStart="10dp"/>
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.1"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
+                    app:srcCompat="@drawable/ic_arrow_forword" />
+
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/natural_200"/>
+            <LinearLayout
                 android:id="@+id/ll_guide"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -406,4 +406,16 @@
     <string name="txt_no_shop_available">暂无可用店铺。</string>
     <string name="txt_webview_cancel">取消</string>
     <string name="version">Version %s</string>
+
+    <!-- NEW STRINGS (Rating feature) - translations are draft, pending review -->
+    <string name="txt_ratings">评分</string>
+    <string name="txt_no_ratings_yet">暂无评分。</string>
+    <string name="txt_no_food_ratings_yet">暂无餐饮评分。</string>
+    <string name="txt_no_parcel_ratings_yet">暂无包裹评分。</string>
+    <string name="txt_rating_all">全部</string>
+    <string name="txt_rating_food">餐饮</string>
+    <string name="txt_rating_orders_count">订单 · %1$d</string>
+    <string name="txt_sort_latest">最新</string>
+    <string name="txt_sort_highest_rated">评分最高</string>
+    <string name="txt_rating_restaurant">餐厅</string>
 </resources>

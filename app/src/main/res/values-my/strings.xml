@@ -405,4 +405,16 @@
     <string name="txt_no_shop_available">ဆိုင်များ မရှိသေးပါ။</string>
     <string name="txt_webview_cancel">မထွက်တော့ပါ</string>
     <string name="version">Version %s</string>
+
+    <!-- NEW STRINGS (Rating feature) - translations are draft, pending review -->
+    <string name="txt_ratings">အဆင့်သတ်မှတ်ချက်များ</string>
+    <string name="txt_no_ratings_yet">အဆင့်သတ်မှတ်ချက် မရှိသေးပါ။</string>
+    <string name="txt_no_food_ratings_yet">အစားအစာ အဆင့်သတ်မှတ်ချက် မရှိသေးပါ။</string>
+    <string name="txt_no_parcel_ratings_yet">ပါဆယ် အဆင့်သတ်မှတ်ချက် မရှိသေးပါ။</string>
+    <string name="txt_rating_all">အားလုံး</string>
+    <string name="txt_rating_food">အစားအစာ</string>
+    <string name="txt_rating_orders_count">အော်ဒါ · %1$d</string>
+    <string name="txt_sort_latest">နောက်ဆုံး</string>
+    <string name="txt_sort_highest_rated">အဆင့်အမြင့်ဆုံး</string>
+    <string name="txt_rating_restaurant">စားသောက်ဆိုင်</string>
 </resources>

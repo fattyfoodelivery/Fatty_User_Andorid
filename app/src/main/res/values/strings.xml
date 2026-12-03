@@ -425,4 +425,16 @@
     <string name="txt_no_shop_available">No Shop available yet.</string>
     <string name="txt_webview_cancel">Cancel</string>
     <string name="version">Version %s</string>
+
+    <!-- NEW STRINGS (Rating feature) - translations are draft, pending review -->
+    <string name="txt_ratings">Ratings</string>
+    <string name="txt_no_ratings_yet">No ratings yet.</string>
+    <string name="txt_no_food_ratings_yet">No food ratings yet.</string>
+    <string name="txt_no_parcel_ratings_yet">No parcel ratings yet.</string>
+    <string name="txt_rating_all">All</string>
+    <string name="txt_rating_food">Food</string>
+    <string name="txt_rating_orders_count">Orders · %1$d</string>
+    <string name="txt_sort_latest">Latest</string>
+    <string name="txt_sort_highest_rated">Highest Rated</string>
+    <string name="txt_rating_restaurant">Restaurant</string>
 </resources>

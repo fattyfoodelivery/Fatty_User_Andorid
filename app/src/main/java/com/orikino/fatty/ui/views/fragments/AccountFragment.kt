@@ -42,6 +42,7 @@ import com.orikino.fatty.ui.views.activities.account_setting.help_center.HelpCen
 import com.orikino.fatty.ui.views.activities.account_setting.language.SettingLanguageActivity
 import com.orikino.fatty.ui.views.activities.account_setting.manage_address.ManageAddressActivity
 import com.orikino.fatty.ui.views.activities.account_setting.privacy.PrivacyActivity
+import com.orikino.fatty.ui.views.activities.account_setting.ratings.MyRatingsActivity
 import com.orikino.fatty.ui.views.activities.account_setting.term_condition.TermAndConditionActivity
 import com.orikino.fatty.ui.views.activities.splash.SplashActivity
 import com.orikino.fatty.utils.CustomToast
@@ -320,6 +321,10 @@ class AccountFragment : Fragment() {
             llCurrency.setOnClickListener {
                 PreferenceUtils.needToShow = false
                 startActivity(CurrencyActivity.getIntent())
+            }
+            llRating.setOnClickListener {
+                PreferenceUtils.needToShow = false
+                startActivity(MyRatingsActivity.getIntent())
             }
             llGuide.setOnClickListener {
                 PreferenceUtils.needToShow = false
