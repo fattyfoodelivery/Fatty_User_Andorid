@@ -94,3 +94,6 @@
 -keep public class * extends com.google.android.material.bottomsheet.BottomSheetDialogFragment {
     public <init>();
 }
+
+# Socket.IO (OrderRatingSocket)
+-dontwarn io.socket.**

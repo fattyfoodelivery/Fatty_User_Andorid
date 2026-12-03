@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rating section shown at the bottom of a completed order (OrderDetailActivity, ParcelDetailActivity). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:fontFamily="@font/fatty_regular"
+            android:padding="2dp"
+            android:text="@string/txt_rating_section_title"
+            android:textColor="@color/text_primary_01"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/tv_rating_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:fontFamily="@font/fatty_regular"
+            android:textColor="@color/text_secondary_01"
+            android:textSize="12sp"
+            tools:text="16 Jan 2024 | 3:00 PM" />
+    </RelativeLayout>
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="18dp"
+        app:cardBackgroundColor="@color/surfacePrimary02"
+        app:cardCornerRadius="8dp"
+        app:cardElevation="0dp">
+
+        <!-- Rated: restaurant (food orders only) + rider -->
+        <LinearLayout
+            android:id="@+id/ll_rated"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/restaurant"
+                layout="@layout/layout_rating_party" />
+
+            <View
+                android:id="@+id/divider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/natural_200" />
+
+            <include
+                android:id="@+id/rider"
+                layout="@layout/layout_rating_party" />
+        </LinearLayout>
+
+        <!-- Not rated yet -->
+        <LinearLayout
+            android:id="@+id/ll_not_rated"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/content_desc"
+                android:src="@drawable/ic_star_face" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/fatty_regular"
+                android:gravity="center"
+                android:text="@string/txt_not_rated_desc"
+                android:textColor="@color/text_secondary_01"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btn_rate_now"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_success_order"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/fatty_regular"
+                android:text="@string/txt_rate_now"
+                android:textColor="@color/success200"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

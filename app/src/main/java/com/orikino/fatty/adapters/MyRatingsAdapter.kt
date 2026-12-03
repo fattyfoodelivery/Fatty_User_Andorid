@@ -4,14 +4,12 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.LinearLayout
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ItemMyRatingBinding
-import com.orikino.fatty.databinding.ItemRatingCriteriaBinding
 import com.orikino.fatty.databinding.LayoutRatingPartyBinding
 import com.orikino.fatty.domain.model.MyRatingVO
 import com.orikino.fatty.domain.model.RatedPartyVO
+import com.orikino.fatty.utils.helper.bindRatingCriteria
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
 import com.orikino.fatty.viewholder.BaseViewHolder
@@ -85,20 +83,7 @@ class MyRatingsViewHolder(
         party.tvCaption.text = caption
         party.ivImage.setImageResource(placeholder) // TODO: load remote image once API provides it
 
-        party.llCriteria.removeAllViews()
-        val inflater = LayoutInflater.from(context)
-        val starSize = (16 * context.resources.displayMetrics.density).toInt()
-        data.criteria.forEach { criterion ->
-            val row = ItemRatingCriteriaBinding.inflate(inflater, party.llCriteria, false)
-            row.tvCriteria.text = criterion.name
-            repeat(criterion.star) {
-                row.llStars.addView(ImageView(context).apply {
-                    setImageResource(R.drawable.ic_full_star_20dp)
-                    layoutParams = LinearLayout.LayoutParams(starSize, starSize)
-                })
-            }
-            party.llCriteria.addView(row.root)
-        }
+        bindRatingCriteria(party.llCriteria, data.criteria)
     }
 
     override fun onClick(v: View?) {

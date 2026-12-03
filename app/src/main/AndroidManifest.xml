@@ -141,6 +141,9 @@
             android:name=".ui.views.activities.delivery_rating.DeliveryRatingActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.views.activities.delivery_rating.ReviewSubmittedActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.views.activities.account_setting.manage_address.ManageAddressActivity"
             android:exported="false" />
         <activity

@@ -13,11 +13,14 @@ import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ActivityParcelDetailBinding
 import com.orikino.fatty.domain.model.ActiveOrderVO
 import com.orikino.fatty.domain.model.OrderStatusVO
-import com.orikino.fatty.domain.model.RatingDetailVO
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.domain.viewstates.TrackParcelViewState
 import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
+import com.orikino.fatty.ui.views.activities.delivery_rating.DeliveryRatingActivity
+import com.orikino.fatty.ui.views.components.DeliveryCompletedDialog
+import com.orikino.fatty.ui.views.components.OrderRatingSection
+import com.orikino.fatty.utils.Constants
 import com.orikino.fatty.ui.views.activities.rest_detail.PhotoViewActivity
 import com.orikino.fatty.utils.GpsTracker
 import com.orikino.fatty.utils.ImageUrlProvider
@@ -48,6 +51,18 @@ class ParcelDetailActivity : AppCompatActivity() {
     companion object {
         const val ORDER_ID = "order_id"
         const val PARCEL_HISTORY = "parcel_history"
+
+        // order_status_id of a delivered parcel order (the success state in the order history list)
+        private const val STATUS_PARCEL_DELIVERED = 15
+    }
+
+    private var hasResumedOnce = false
+    private var deliveredDialog: android.app.AlertDialog? = null
+
+    private val ratingSection by lazy {
+        OrderRatingSection(binding.layoutRating, imageUrlProvider, includeRestaurant = false) {
+            openRating()
+        }
     }
 
     private var parcelHistoryVO = ""
@@ -276,14 +291,7 @@ class ParcelDetailActivity : AppCompatActivity() {
 
         bindRiderInfo(data)
 
-        if (data.rider_review != null) {
-            binding.rlNoRating.gone()
-            binding.rlHaveRating.show()
-            data.rider_review?.let { bindRating(it) }
-        } else {
-            binding.rlNoRating.gone()
-            binding.rlHaveRating.gone()
-        }
+        bindRatingSection(data)
 
         /*when (orderStatus) {
             "parcel" -> {
@@ -334,11 +342,34 @@ class ParcelDetailActivity : AppCompatActivity() {
         val formattedNumber = input.removePrefix("+95").removePrefix("959")
         binding.tvReceiverPhone.text = formattedNumber
     }
-    private fun bindRating(data : RatingDetailVO) {
-        binding.txtRiderParcelCmt.text = data.comment
-        binding.ratingBarRiderParcel.rating = data.star!!.toFloat()
-        // TODO
+    // The rating section only appears once the parcel has been delivered.
+    private fun bindRatingSection(data: ActiveOrderVO) {
+        val completed = data.order_status?.order_status_id == STATUS_PARCEL_DELIVERED
+        binding.viewRatingDivider.visibility = if (completed) android.view.View.VISIBLE else android.view.View.GONE
+        binding.layoutRating.root.visibility = if (completed) android.view.View.VISIBLE else android.view.View.GONE
+        if (completed) ratingSection.bind(data)
     }
+
+    /**
+     * To be called when the socket reports this order as delivered: reloads the detail and
+     * offers to rate. Not wired to the socket yet (backend pending).
+     */
+    fun onOrderDelivered() {
+        order_id?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
+        if (deliveredDialog?.isShowing == true) return
+        deliveredDialog = DeliveryCompletedDialog.show(this, isParcel = true) { openRating() }
+    }
+
+    override fun onDestroy() {
+        deliveredDialog?.dismiss()
+        super.onDestroy()
+    }
+
+    private fun openRating() {
+        val id = order_id?.toIntOrNull() ?: return
+        startActivity(DeliveryRatingActivity.getIntent(this, id, "parcel"))
+    }
+
 
     private fun localizeOrderStatus(type : OrderStatusVO) {
         when (type.order_status_id) {
@@ -425,10 +456,13 @@ class ParcelDetailActivity : AppCompatActivity() {
     }
 
 
+    // Reload quietly whenever we come back (e.g. from rating), so the order and its rating are
+    // always current. The first resume is skipped: onCreate has just loaded it.
     override fun onResume() {
         super.onResume()
         checkGPS()
-
+        if (hasResumedOnce) order_id?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
+        hasResumedOnce = true
     }
 
     private fun checkGPS() {

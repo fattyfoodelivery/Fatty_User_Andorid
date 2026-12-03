@@ -147,6 +147,11 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.3")
     implementation("com.squareup.okhttp3:logging-interceptor:4.9.0")
 
+    // Socket.IO (live order rating updates)
+    implementation("io.socket:socket.io-client:2.1.2") {
+        exclude(group = "org.json", module = "json") // clashes with Android's built-in org.json
+    }
+
     // chucker log
     debugImplementation("com.github.chuckerteam.chucker:library:3.5.2")
     releaseImplementation("com.github.chuckerteam.chucker:library-no-op:3.5.2")

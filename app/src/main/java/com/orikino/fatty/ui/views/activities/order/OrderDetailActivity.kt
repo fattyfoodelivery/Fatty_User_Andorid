@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -19,6 +20,9 @@ import com.orikino.fatty.domain.model.RecommendRestaurantVO
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
+import com.orikino.fatty.ui.views.activities.delivery_rating.DeliveryRatingActivity
+import com.orikino.fatty.ui.views.components.DeliveryCompletedDialog
+import com.orikino.fatty.ui.views.components.OrderRatingSection
 import com.orikino.fatty.utils.Constants
 import com.orikino.fatty.utils.EqualSpacingItemDecoration
 import com.orikino.fatty.utils.ImageUrlProvider
@@ -55,6 +59,18 @@ class OrderDetailActivity : AppCompatActivity() {
 
         const val ORDER_ID = "order_id"
         const val INTENT_FROM = "from-intent"
+
+        // order_status_id of a delivered food order (the success state in the order history list)
+        private const val STATUS_FOOD_DELIVERED = 7
+    }
+
+    private var hasResumedOnce = false
+    private var deliveredDialog: android.app.AlertDialog? = null
+
+    private val ratingSection by lazy {
+        OrderRatingSection(binding.layoutRating, imageUrlProvider, includeRestaurant = true) {
+            openRating()
+        }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,6 +127,7 @@ class OrderDetailActivity : AppCompatActivity() {
             state.data.data?.let { bindBillsInfo(it) }
             state.data.data?.let { bindOrderDetailInfo(it) }
             state.data.data?.let { bindRiderInfo(it) }
+            state.data.data?.let { bindRatingSection(it) }
 
         }
     }
@@ -137,6 +154,42 @@ class OrderDetailActivity : AppCompatActivity() {
         binding.tvOrderEstimatedDate.text = data.order_date.plus(" | ").plus(data.order_time)
         binding.tvDeliverDurationDistance.text = ( data.distance_time?.toHourMinuteString()).plus("/").plus(data.distance.toString().plus(" km"))
         data.order_status?.let { localizeOrderStatus(it) }
+    }
+
+    // The rating section only appears once the order has been delivered.
+    private fun bindRatingSection(data: ActiveOrderVO) {
+        val completed = data.order_status?.order_status_id == STATUS_FOOD_DELIVERED
+        binding.viewRatingDivider.visibility = if (completed) View.VISIBLE else View.GONE
+        binding.layoutRating.root.visibility = if (completed) View.VISIBLE else View.GONE
+        if (completed) ratingSection.bind(data)
+    }
+
+    /**
+     * To be called when the socket reports this order as delivered: reloads the detail and
+     * offers to rate. Not wired to the socket yet (backend pending).
+     */
+    fun onOrderDelivered() {
+        orderID?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
+        if (deliveredDialog?.isShowing == true) return
+        deliveredDialog = DeliveryCompletedDialog.show(this, isParcel = false) { openRating() }
+    }
+
+    override fun onDestroy() {
+        deliveredDialog?.dismiss()
+        super.onDestroy()
+    }
+
+    private fun openRating() {
+        val id = orderID?.toIntOrNull() ?: return
+        startActivity(DeliveryRatingActivity.getIntent(this, id, "food"))
+    }
+
+    // Reload quietly whenever we come back (e.g. from rating), so the order and its rating are
+    // always current. The first resume is skipped: onCreate has just loaded it.
+    override fun onResume() {
+        super.onResume()
+        if (hasResumedOnce) orderID?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
+        hasResumedOnce = true
     }
 
     private fun bindRiderInfo(data: ActiveOrderVO) {

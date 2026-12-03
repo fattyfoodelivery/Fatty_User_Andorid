@@ -1,51 +1,65 @@
 package com.orikino.fatty.ui.views.activities.delivery_rating
 
-import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.annotation.SuppressLint
 import android.os.Build
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.util.Log
-import android.view.View
-import android.view.ViewGroup
-import android.widget.CheckBox
-import android.widget.TableRow
-import android.widget.Toast
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.annotation.RequiresApi
-import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AppCompatActivity
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ActivityDeliveryRatingBinding
-import com.orikino.fatty.domain.model.RatingType
-import com.orikino.fatty.domain.view_model.DeliveryRatingViewModel
-import com.orikino.fatty.domain.viewstates.DeliveryRatingViewState
-import com.orikino.fatty.service.FattyPushyService
-import com.orikino.fatty.ui.views.activities.splash.SplashActivity
-import com.orikino.fatty.ui.views.fragments.HomeFragment
-import com.orikino.fatty.utils.Constants
-import com.orikino.fatty.utils.LoadingProgressDialog
+import com.orikino.fatty.databinding.ItemRateCriterionBinding
+import com.orikino.fatty.databinding.LayoutConfirmCancelDialogBinding
+import com.orikino.fatty.databinding.LayoutRatePartyBinding
+import com.orikino.fatty.domain.model.ActiveOrderVO
+import com.orikino.fatty.domain.model.RatingCriterionDef
+import com.orikino.fatty.domain.view_model.RateExperienceViewModel
+import com.orikino.fatty.domain.view_model.TrackOrderViewModel
+import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
+import com.orikino.fatty.utils.ImageUrlProvider
 import com.orikino.fatty.utils.LocaleHelper
-import com.orikino.fatty.utils.PreferenceUtils
-import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
-import com.orikino.fatty.utils.helper.showSnackBar
+import com.orikino.fatty.utils.helper.gone
+import com.squareup.picasso.Picasso
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
-
+/**
+ * "Rate Your Experience": the user scores a restaurant (food orders only) and the rider on a few
+ * criteria each, 1-5 stars (all start at 5). Submit is currently a mock (see [RateExperienceViewModel.submit]).
+ */
 @AndroidEntryPoint
 class DeliveryRatingActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDeliveryRatingBinding
 
-    private val viewModel: DeliveryRatingViewModel by viewModels()
+    @Inject
+    lateinit var imageUrlProvider: ImageUrlProvider
+
+    private val formViewModel: RateExperienceViewModel by viewModels()
+    private val orderViewModel: TrackOrderViewModel by viewModels()
+
+    private var leaveDialog: AlertDialog? = null
+    private var orderId = 0
+    private var orderType = ORDER_TYPE_FOOD
+    private val includeRestaurant get() = orderType == ORDER_TYPE_FOOD
+
     companion object {
         const val ORDER_ID = "order_id"
         const val ORDER_TYPE = "order_type"
+        const val ORDER_TYPE_FOOD = "food"
+
+        /** Kept for callers that reset it; this screen no longer uses it. */
         const val DOUBLE_SCREEN_CHECK = "double_screen_check"
+
         fun getIntent(context: Context, order_id: Int, orderType: String?): Intent {
             val intent = Intent(context, DeliveryRatingActivity::class.java)
             intent.putExtra(ORDER_ID, order_id)
@@ -54,435 +68,175 @@ class DeliveryRatingActivity : AppCompatActivity() {
         }
     }
 
-    private var orderId = 0
-    private var orderType = "food"
-    private var rider: RatingType? = null
-    private var restaurant: RatingType? = null
-    private var checkedValue: MutableList<String> = ArrayList()
-    private var ratingType: String = "rider"
-    private var checkBoxCondition = ""
-    private var checkOrderType = ""
-    private var star = ""
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         binding = ActivityDeliveryRatingBinding.inflate(layoutInflater)
         enableEdgeToEdge()
         setContentView(binding.root)
         binding.root.fixCutoutOfEdgeToEdge(binding.root)
+
         orderId = intent.getIntExtra(ORDER_ID, 0)
+        orderType = intent.getStringExtra(ORDER_TYPE) ?: ORDER_TYPE_FOOD
 
-        if (Constants.getPreferenceInt(this, DOUBLE_SCREEN_CHECK) == orderId){
-            finish()
-        }else{
-            Constants.setPreferenceInt(this, DOUBLE_SCREEN_CHECK,orderId)
-        }
-
-        orderType = intent.getStringExtra(ORDER_TYPE).toString()
-        viewModel.orderId = orderId
-        subscribeUI()
-        ratingService()
-        rating()
-        checkOrderType()
-        newRating()
-        stopService()
-        onBackPress()
-        hideView()
+        setUpParties()
+        setUpActions()
+        observe()
+        orderViewModel.orderDetailWithRating(orderId.toString(), showLoading = false)
     }
 
-    private fun onBackPress() {
-        binding.ivBack.setOnClickListener { finish() }
-    }
-
-    private fun checkOrderType() {
-        if (orderType != "food") {
-            binding.txtOne.visibility = View.GONE
-            binding.txtTwo.visibility = View.GONE
-        }
-    }
-
-    private fun newRating() {
-        viewModel.fetchRating()
-    }
-
-    private fun rating() {
-        binding.btnSummit.setOnClickListener {
-            /*viewModel.description = et_feedback.text.toString().trim()
-            viewModel.rating = rating_bar.rating.toInt()*/
-            var option = ""
-            for (i in checkedValue) {
-                option += i
-                if (i != checkedValue[checkedValue.size - 1]) {
-                    option += ", "
-                }
-            }
-
-            val comment = binding.etFeedback.text.toString().trim()
-            val locale = PreferenceUtils.readLanguage()
-            if (option != "")
-                locale?.let { it1 ->
-                    viewModel.uploadRating(ratingType, orderId, star, option, comment,
-                        it1
-                    )
-                }
-            else
-                Toast.makeText(
-                    this,
-                    getString(R.string.need_to_check_at_least_one_option), Toast.LENGTH_SHORT
-                ).show()
-            //viewModel.deliveryRating()
-        }
-    }
-
-
-    @RequiresApi(Build.VERSION_CODES.M)
-    private fun ratingService() {
-        binding.ratingBar.setOnRatingBarChangeListener { ratingBar, rating, fromUser ->
-            visibleView()
-            when (rating) {
-                1.0f -> {
-                    binding.textViewRatingResult.text = getString(R.string.worst)
-                    star = "*"
-                }
-
-                2.0f -> {
-                    binding.textViewRatingResult.text = getString(R.string.bad)
-                    star = "**"
-                }
-
-                3.0f -> {
-                    binding.textViewRatingResult.text = getString(R.string.good)
-                    star = "***"
-                }
-
-                4.0f -> {
-                    binding.textViewRatingResult.text = getString(R.string.very_good)
-                    star = "****"
-                }
-
-                else -> {
-                    binding.textViewRatingResult.text = getString(R.string.excellent)
-                    star = "*****"
-                }
-            }
-            if (rating < 1.0f) {
-                binding.ratingBar.rating = 0.0f
-            }
-            if (rating < 3.0f) {
-                val key: MutableList<String> = ArrayList()
-                val value: MutableList<String> = ArrayList()
-                if (ratingType == "rider") {
-                    binding.txtOne.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_enable)
-                    binding.txtOne.setTextColor(resources.getColor(R.color.fatty))
-                    for (i in rider!!.bad) {
-                        key.add(i.id.toString())
-                        value.add(i.option)
-                    }
-                } else {
-                    binding.txtTwo.setTextColor(resources.getColor(R.color.fatty))
-                    binding.txtTwo.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_enable)
-                    for (i in restaurant!!.bad) {
-                        key.add(i.id.toString())
-                        value.add(i.option)
-                    }
-                }
-                checkBox(key, value, "bad", ratingType)
-                Log.d("TTW Rating ###", rider!!.bad[0].option)
-            } else {
-                val key: MutableList<String> = ArrayList()
-                val value: MutableList<String> = ArrayList()
-                if (ratingType == "rider") {
-                    binding.txtOne.setTextColor(resources.getColor(R.color.fatty))
-                    binding.txtOne.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_enable)
-                    for (i in rider!!.good) {
-                        key.add(i.id.toString())
-                        value.add(i.option)
-                    }
-                } else {
-                    binding.txtTwo.setTextColor(resources.getColor(R.color.fatty))
-                    binding.txtTwo.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_enable)
-                    for (i in restaurant!!.good) {
-                        key.add(i.id.toString())
-                        value.add(i.option)
-                    }
-                }
-                checkBox(key, value, "good", ratingType)
-                Log.d("TTW Rating ###", rider!!.good[0].option)
-            }
-        }
-    }
-
-    private fun checkBox(key: List<String>, value: List<String>, badGood: String, type: String) {
-        if (checkBoxCondition != badGood) {
-            clearCheckBox(key, value, badGood, type)
-        } else if (type != checkOrderType) {
-            clearCheckBox(key, value, badGood, type)
-        }
-        checkBoxCondition = badGood
-    }
-
-    private fun clearCheckBox(
-        key: List<String>,
-        value: List<String>,
-        badGood: String,
-        type: String
-    ) {
-        binding.linearLayout.removeAllViews()
-        checkedValue.clear()
-        checkBoxCondition = badGood
-        checkOrderType = type
-        for (i in key.indices) {
-            val row = TableRow(this)
-            row.id = i
-            row.layoutParams =
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            val checkBox = CheckBox(this)
-            checkBox.id = i
-            checkBox.text = value[i]
-            checkBox.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked) {
-                    checkedValue.add(key[i])
-                } else {
-                    checkedValue.remove(key[i])
-                }
-            }
-            row.addView(checkBox)
-            binding.linearLayout.addView(row)
-        }
-    }
-
-    @SuppressLint("ResourceAsColor")
-    private fun finishRating() {
-        checkBoxCondition = ""
-        ratingType = "rider"
-        orderType = "food"
-        binding.txtOne.visibility = View.VISIBLE
-        binding.txtTwo.visibility = View.VISIBLE
-        binding.txtOneFinish.visibility = View.GONE
-        binding.txtTwoFinish.visibility = View.GONE
-        binding.txtOne.text = "1"
-        binding.txtTwo.text = "2"
-        binding.txtOne.setTextColor(R.color.black)
-        binding.txtTwo.setTextColor(R.color.black)
-        binding.txtOne.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_disable)
-        binding.txtTwo.background = ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_disable)
-    }
-
-    private fun stopService() {
-        val intent = Intent(this, FattyPushyService::class.java)
-        stopService(intent)
-    }
-
-    private fun clearForm() {
-        binding.etFeedback.setText("")
-        hideView()
-        binding.ratingBar.rating = 0.0f
-        star = ""
-    }
-
-    @RequiresApi(Build.VERSION_CODES.M)
-    private fun subscribeUI() {
-        binding.etFeedback.addTextChangedListener(object : TextWatcher {
-            @SuppressLint("SetTextI18n")
-            override fun afterTextChanged(s: Editable?) {
-                binding.txtCountView.text = "${s!!.length}/300"
-            }
-
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-            }
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-            }
-        })
-        viewModel.viewState.observe(this, { render(it) })
-
-    }
-
-    private fun render(state : DeliveryRatingViewState){
-        when(state){
-            is DeliveryRatingViewState.OnLoadingDeliveryRating -> {
-                renderOnLoadDeliveryRating()
-            }
-
-            is DeliveryRatingViewState.OnFailDeliveryRating -> {
-                renderOnFailDeliveryRating(state)
-            }
-            is DeliveryRatingViewState.OnSuccessDeliveryRating -> {
-                renderOnSuccessDeliveryRating(state)
-            }
-
-            is DeliveryRatingViewState.OnLoadingRating -> {
-                renderOnLoadRating()
-            }
-            is DeliveryRatingViewState.OnFailRating -> {
-                renderOnFailRating(state)
-            }
-            is DeliveryRatingViewState.OnSuccessRating -> {
-                renderOnSuccessRating(state)
-            }
-
-            is DeliveryRatingViewState.OnLoadingRatingValue -> {
-                renderOnLoadRatingValue()
-            }
-            is DeliveryRatingViewState.OnFailRatingValue -> {
-                renderOnFailRatingValue(state)
-            }
-
-            is DeliveryRatingViewState.OnSuccessRatingValue -> {
-                renderOnSuccessRatingValue(state)
-            }
-        }
-
-    }
-
-
-    private fun renderOnLoadDeliveryRating() {
-        LoadingProgressDialog.showLoadingProgress(this)
-    }
-
-    private fun renderOnFailDeliveryRating(state: DeliveryRatingViewState.OnFailDeliveryRating) {
-        LoadingProgressDialog.hideLoadingProgress()
-        when (state.message) {
-            "Connection Issue" -> showSnackBar(resources.getString(R.string.no_internet_title))
-            "Another Login" ->
-                WarningDialog.Builder(this,
-                    resources.getString(R.string.already_login_title),
-                    resources.getString(R.string.already_login_msg),
-                    resources.getString(R.string.force_login),
-                    callback = {
-                        PreferenceUtils.clearCache()
-                        finish()
-                        //startActivity<SplashActivity>()
-                        startActivity(Intent(this, SplashActivity::class.java))
-                    })
-                    .show(supportFragmentManager, HomeFragment::class.simpleName)
-
-            "DENIED" -> WarningDialog.Builder(this,
-                resources.getString(R.string.maintain_title),
-                resources.getString(R.string.maintain_msg),
-                "OK",
-                callback = {
-                    finishAffinity()
-
-                })
-                .show(supportFragmentManager, HomeFragment::class.simpleName)
-
-            else -> showSnackBar(state.message)
-
-        }
-    }
-
-    private fun renderOnSuccessDeliveryRating(state: DeliveryRatingViewState.OnSuccessDeliveryRating) {
-        LoadingProgressDialog.hideLoadingProgress()
-        if (state.data.success) {
-            showSnackBar(getString(R.string.successfully_rating_our_service))
-            clearForm()
-            onBackPressed()
-        }
-    }
-
-    private fun renderOnLoadRating() {
-        LoadingProgressDialog.hideLoadingProgress()
-    }
-
-    private fun renderOnFailRating(state: DeliveryRatingViewState.OnFailRating) {
-        LoadingProgressDialog.hideLoadingProgress()
-
-    }
-
-    private fun renderOnSuccessRating(state: DeliveryRatingViewState.OnSuccessRating) {
-        LoadingProgressDialog.showLoadingProgress(this)
-        if (orderType != "food") {
-            Toast.makeText(
-                this,
-                getString(R.string.successfully_rating_our_service), Toast.LENGTH_SHORT
+    private fun setUpParties() {
+        if (includeRestaurant) {
+            setUpParty(
+                binding.restaurant, formViewModel.restaurantCriteria,
+                getString(R.string.txt_rating_restaurant), cornerDp = 12
             )
-                .show()
-            clearForm()
-            stopService()
-            finish()
         } else {
-            if (ratingType == "rider") {
-                binding.txtTwo.background =
-                    ContextCompat.getDrawable(this, R.drawable.bg_circle_rating_enable)
-                binding.txtTwo.setTextColor(resources.getColor(R.color.fatty))
-                ratingType = "restaurant"
-                checkedValue.clear()
-                binding.txtOne.text = ""
-                binding.textViewRatingService.text =
-                    getString(R.string.let_s_rate_our_restaurant_s_service)
-                binding.txtOne.visibility = View.GONE
-                binding.txtOneFinish.visibility = View.VISIBLE
-                showSnackBar(getString(R.string.successfully_rating_our_service))
-                clearForm()
-                hideView()
-            } else {
-                Toast.makeText(
-                    this,
-                    getString(R.string.successfully_rating_our_service),
-                    Toast.LENGTH_SHORT
-                ).show()
-                //showSnackBar("Successfully Rating our service")
-                clearForm()
-                //hideView()
-                binding.txtTwo.text = ""
-                binding.txtTwo.visibility = View.GONE
-                binding.txtTwoFinish.visibility = View.VISIBLE
-                checkedValue.clear()
-                ratingType = "rider"
-                stopService()
+            binding.restaurant.root.gone()
+        }
+        setUpParty(
+            binding.rider, formViewModel.riderCriteria,
+            getString(R.string.txt_rider), cornerDp = 28
+        )
+    }
+
+    private fun setUpParty(
+        party: LayoutRatePartyBinding,
+        criteria: List<RatingCriterionDef>,
+        caption: String,
+        cornerDp: Int
+    ) {
+        party.tvCaption.text = caption
+        party.cvImage.radius = dp(cornerDp).toFloat()
+        party.ivImage.setImageResource(
+            if (cornerDp == 28) R.drawable.ic_profile_placeholder else R.drawable.restaurant_default_img
+        )
+        party.llCriteria.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        criteria.forEach { criterion ->
+            val row = ItemRateCriterionBinding.inflate(inflater, party.llCriteria, false)
+            row.tvLabel.setText(criterion.labelRes)
+            criterion.iconRes?.let {
+                row.ivIcon.setImageResource(it)
+                row.ivIcon.visibility = android.view.View.VISIBLE
+            }
+            buildStars(row.llStars, criterion.key)
+            party.llCriteria.addView(row.root)
+        }
+    }
+
+    // Taps and horizontal drags anywhere on the row of stars set the rating, so the (small)
+    // stars themselves are not the only touch target.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildStars(container: LinearLayout, key: String) {
+        container.removeAllViews()
+        val iconSize = dp(28)
+        val pad = dp(2)
+        repeat(RateExperienceViewModel.MAX_STARS) {
+            container.addView(ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSize + pad * 2, dp(44))
+                setPadding(pad, dp(8), pad, dp(8))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            })
+        }
+        container.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                    val value = ((event.x / view.width) * RateExperienceViewModel.MAX_STARS).toInt() + 1
+                    formViewModel.setStars(key, value.coerceIn(1, RateExperienceViewModel.MAX_STARS))
+                    renderStars(container, key)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    view.performClick()
+                    true
+                }
+                else -> false
+            }
+        }
+        renderStars(container, key)
+    }
+
+    private fun renderStars(container: LinearLayout, key: String) {
+        val filled = formViewModel.starsOf(key)
+        for (i in 0 until container.childCount) {
+            (container.getChildAt(i) as ImageView).setImageResource(
+                if (i < filled) R.drawable.ic_star else R.drawable.ic_star_unselected
+            )
+        }
+    }
+
+    private fun updateSubmit() {
+        val enabled = formViewModel.isSubmitting.value != true
+        binding.btnSubmit.isEnabled = enabled
+        binding.btnSubmit.alpha = if (enabled) 1f else 0.5f
+    }
+
+    private fun setUpActions() {
+        binding.ivClose.setOnClickListener { showLeaveDialog() }
+        onBackPressedDispatcher.addCallback(this) { showLeaveDialog() }
+        binding.btnSubmit.setOnClickListener { formViewModel.submit() }
+    }
+
+    private fun observe() {
+        formViewModel.isSubmitting.observe(this) { updateSubmit() }
+        formViewModel.submitted.observe(this) { done ->
+            if (done == true) {
+                startActivity(ReviewSubmittedActivity.getIntent(this, orderId, orderType))
                 finish()
-                //finishRating()
+            }
+        }
+        orderViewModel.viewStateOrderDetail.observe(this) { state ->
+            if (state is OrderDetailWithRatingViewState.OnSuccessOrderDetailWithRating) {
+                state.data.data?.let { bindOrderInfo(it) }
             }
         }
     }
 
-
-    private fun renderOnLoadRatingValue(){
-        LoadingProgressDialog.showLoadingProgress(this)
+    private fun bindOrderInfo(order: ActiveOrderVO) {
+        if (includeRestaurant) {
+            binding.restaurant.tvName.text = order.restaurant?.restaurant_name.orEmpty()
+            loadImage(binding.restaurant.ivImage, "/restaurant/".plus(order.restaurant?.restaurant_image), R.drawable.restaurant_default_img)
+        }
+        binding.rider.tvName.text = order.rider?.rider_user_name.orEmpty()
+        loadImage(binding.rider.ivImage, "/rider/".plus(order.rider?.rider_image), R.drawable.ic_profile_placeholder)
     }
 
-    private fun renderOnFailRatingValue(state: DeliveryRatingViewState.OnFailRatingValue){
-        LoadingProgressDialog.hideLoadingProgress()
-
+    private fun loadImage(target: ImageView, path: String, placeholder: Int) {
+        Picasso.get().load(imageUrlProvider.get(path)).placeholder(placeholder).error(placeholder).into(target)
     }
 
-    private fun renderOnSuccessRatingValue(state: DeliveryRatingViewState.OnSuccessRatingValue){
-        LoadingProgressDialog.hideLoadingProgress()
-        rider = state.data.data!!.rider
-        restaurant = state.data.data.restaurant
-        Log.d("TTW ###", state.data.data.rider.bad.size.toString())
+    // Asked on both the toolbar close and the system back, since ratings aren't saved until Submit.
+    private fun showLeaveDialog() {
+        if (leaveDialog?.isShowing == true) return
+        val dialogBinding = LayoutConfirmCancelDialogBinding.inflate(LayoutInflater.from(this))
+        leaveDialog = AlertDialog.Builder(this).setView(dialogBinding.root).create().apply {
+            window?.setBackgroundDrawableResource(android.R.color.transparent)
+            dialogBinding.tvTitle.setText(R.string.txt_leave_page_title)
+            dialogBinding.tvDesc.setText(R.string.txt_leave_page_desc)
+            dialogBinding.btnCancel.setText(R.string.txt_stay)
+            dialogBinding.btnContact.setText(R.string.txt_leave)
+            dialogBinding.ivClose.setOnClickListener { dismiss() }
+            dialogBinding.btnCancel.setOnClickListener { dismiss() }
+            dialogBinding.btnContact.setOnClickListener {
+                dismiss()
+                finish()
+            }
+            show()
+        }
     }
 
-
-    private fun hideView() {
-        binding.etFeedback.visibility = View.GONE
-        binding.btnSummit.visibility = View.GONE
-        binding.scrollbar.visibility = View.GONE
-        binding.txtCountView.visibility = View.GONE
-        binding.txtPerfect.visibility = View.VISIBLE
-        binding.txtVeryBad.visibility = View.VISIBLE
-        binding.textViewRatingResult.visibility = View.GONE
+    override fun onDestroy() {
+        leaveDialog?.dismiss()
+        super.onDestroy()
     }
 
-    private fun visibleView() {
-        binding.txtPerfect.visibility = View.GONE
-        binding.txtVeryBad.visibility = View.GONE
-        binding.etFeedback.visibility = View.VISIBLE
-        binding.btnSummit.visibility = View.VISIBLE
-        binding.scrollbar.visibility = View.VISIBLE
-        binding.txtCountView.visibility = View.VISIBLE
-        binding.textViewRatingResult.visibility = View.VISIBLE
-    }
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun attachBaseContext(newBase: Context?) {
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.TIRAMISU) {
             super.attachBaseContext(LocaleHelper().onAttach(newBase))
-        }else{
+        } else {
             super.attachBaseContext(newBase)
         }
     }

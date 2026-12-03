@@ -11,6 +11,9 @@ data class RatingDetailVO(
     var star: Double? = 0.0,
     @SerializedName("options")
     var options: List<String>? = null,
+    /** Per-criterion scores; not returned by the current API (see OrderRatingSection). */
+    @SerializedName("criteria")
+    var criteria: List<RatingCriteriaVO>? = null,
     @SerializedName("comment")
     var comment: String = "",
     @SerializedName("review_date")

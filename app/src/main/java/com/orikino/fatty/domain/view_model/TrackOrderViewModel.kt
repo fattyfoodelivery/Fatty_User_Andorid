@@ -4,6 +4,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.orikino.fatty.data.repository.TrackOrderRepository
+import com.orikino.fatty.data.socket.OrderRatingSocket
 import com.orikino.fatty.domain.model.FoodMenuByRestaurantVO
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.domain.viewstates.TrackOrderViewState
@@ -12,14 +13,48 @@ import com.orikino.fatty.utils.Constants
 import com.orikino.fatty.utils.PreferenceUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 
 @HiltViewModel
 class TrackOrderViewModel @Inject constructor(
-    private val repository: TrackOrderRepository
+    private val repository: TrackOrderRepository,
+    private val orderRatingSocket: OrderRatingSocket
 ) : ViewModel() {
+
+    private var ratingSocketOrderId: String? = null
+    private var ratingUpdatesJob: Job? = null
+
+    /**
+     * Opens the live rating socket for [orderId] and refetches the order detail (without the
+     * loading state) whenever the backend reports a rating update. Pair with
+     * [stopListeningForRatingUpdates]; calling this twice for the same order is a no-op.
+     */
+    fun listenForRatingUpdates(orderId: String) {
+        if (ratingSocketOrderId == orderId) return
+        stopListeningForRatingUpdates()
+        ratingSocketOrderId = orderId
+        orderRatingSocket.connect(orderId)
+        ratingUpdatesJob = viewModelScope.launch {
+            orderRatingSocket.observeRatingUpdates(orderId).collect {
+                orderDetailWithRating(orderId, showLoading = false)
+            }
+        }
+    }
+
+    fun stopListeningForRatingUpdates() {
+        ratingUpdatesJob?.cancel()
+        ratingUpdatesJob = null
+        ratingSocketOrderId?.let { orderRatingSocket.disconnect(it) }
+        ratingSocketOrderId = null
+    }
+
+    override fun onCleared() {
+        stopListeningForRatingUpdates()
+        super.onCleared()
+    }
 
     var viewState: MutableLiveData<TrackOrderViewState> = MutableLiveData()
     var viewStateOrderDetail : MutableLiveData<OrderDetailWithRatingViewState> = MutableLiveData()
@@ -96,9 +131,9 @@ class TrackOrderViewModel @Inject constructor(
         }
     }
 
-    fun orderDetailWithRating(orderId : String) {
+    fun orderDetailWithRating(orderId : String, showLoading: Boolean = true) {
         viewModelScope.launch(Dispatchers.IO) {
-            viewStateOrderDetail.postValue(OrderDetailWithRatingViewState.OnLoadingOrderDetailDetailWithRating)
+            if (showLoading) viewStateOrderDetail.postValue(OrderDetailWithRatingViewState.OnLoadingOrderDetailDetailWithRating)
             try {
                 val response =  repository.trackOrderDetailWithRating(orderId)
                 if (response.isSuccessful) {
