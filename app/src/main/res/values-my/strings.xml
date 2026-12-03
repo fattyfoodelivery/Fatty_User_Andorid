@@ -439,6 +439,9 @@
     <string name="txt_order_delivered_desc">သင့်အော်ဒါကို အောင်မြင်စွာ ပို့ဆောင်ပြီးပါပြီ။</string>
     <string name="txt_parcel_delivered_desc">သင့်ပါဆယ်ကို အောင်မြင်စွာ ပို့ဆောင်ပြီးပါပြီ။</string>
     <string name="txt_later">နောက်မှ</string>
+    <string name="txt_top_ratings">ထိပ်ဆုံး အဆင့်သတ်မှတ်ချက်များ</string>
+    <string name="txt_based_on_ratings">အဆင့်သတ်မှတ်ချက် %1$s ခု အပေါ် အခြေခံသည်</string>
+    <string name="txt_no_restaurant_ratings_yet">ဤစားသောက်ဆိုင်အတွက် အဆင့်သတ်မှတ်ချက် မရှိသေးပါ။</string>
     <string name="txt_rating_all">အားလုံး</string>
     <string name="txt_rating_food">အစားအစာ</string>
     <string name="txt_rating_orders_count">အော်ဒါ · %1$d</string>

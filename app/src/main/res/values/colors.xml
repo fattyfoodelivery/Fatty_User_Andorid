@@ -41,6 +41,7 @@
     <color name="natural_100">#F7F7F7</color>
     <color name="surfacePrimary03">#F2F3F5</color>
     <color name="surfacePrimary02">#F7F7F7</color>
+    <color name="surface_rating_summary">#FFFAF6</color>
     <color name="surfaceRead">#F7F7F7</color>
     <color name="surfaceUnread">#E1E1E1</color>
     <color name="check_card_bg">#FEE7D3</color>

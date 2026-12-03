@@ -440,6 +440,9 @@
     <string name="txt_order_delivered_desc">您的订单已成功送达。</string>
     <string name="txt_parcel_delivered_desc">您的包裹已成功送达。</string>
     <string name="txt_later">稍后</string>
+    <string name="txt_top_ratings">热门评分</string>
+    <string name="txt_based_on_ratings">基于 %1$s 条评分</string>
+    <string name="txt_no_restaurant_ratings_yet">这家餐厅暂无评分。</string>
     <string name="txt_rating_all">全部</string>
     <string name="txt_rating_food">餐饮</string>
     <string name="txt_rating_orders_count">订单 · %1$d</string>

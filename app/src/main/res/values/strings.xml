@@ -459,6 +459,9 @@
     <string name="txt_order_delivered_desc">Your order has been delivered successfully.</string>
     <string name="txt_parcel_delivered_desc">Your parcel has been delivered successfully.</string>
     <string name="txt_later">Later</string>
+    <string name="txt_top_ratings">Top Ratings</string>
+    <string name="txt_based_on_ratings">Based on %1$s ratings</string>
+    <string name="txt_no_restaurant_ratings_yet">No ratings yet for this restaurant.</string>
     <string name="txt_rating_all">All</string>
     <string name="txt_rating_food">Food</string>
     <string name="txt_rating_orders_count">Orders · %1$d</string>

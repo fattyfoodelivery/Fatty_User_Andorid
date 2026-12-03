@@ -2,7 +2,6 @@ package com.orikino.fatty.ui.views.activities.account_setting.ratings
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +25,7 @@ import com.orikino.fatty.domain.viewstates.MyRatingsViewState
 import com.orikino.fatty.ui.views.activities.order.OrderDetailActivity
 import com.orikino.fatty.ui.views.activities.parcel.ParcelDetailActivity
 import com.orikino.fatty.utils.PreferenceUtils
+import com.orikino.fatty.utils.VerticalSpaceItemDecoration
 import com.orikino.fatty.utils.LocaleHelper
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.gone
@@ -109,16 +109,9 @@ class MyRatingsActivity : AppCompatActivity() {
         ratingsAdapter = MyRatingsAdapter(this) { openOrderDetail(it) }
         binding.rvRatings.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
-        val itemSpacing = (16 * resources.displayMetrics.density).toInt()
-        binding.rvRatings.addItemDecoration(object : RecyclerView.ItemDecoration() {
-            override fun getItemOffsets(
-                outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State
-            ) {
-                // 16dp gap between items, none after the last one
-                val isLast = parent.getChildAdapterPosition(view) == state.itemCount - 1
-                outRect.bottom = if (isLast) 0 else itemSpacing
-            }
-        })
+        binding.rvRatings.addItemDecoration(
+            VerticalSpaceItemDecoration((16 * resources.displayMetrics.density).toInt())
+        )
         binding.rvRatings.adapter = ratingsAdapter
     }
 

@@ -9,6 +9,9 @@ import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
@@ -20,12 +23,13 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.gson.Gson
 import com.orikino.fatty.R
 import com.orikino.fatty.adapters.RestAviableTimeAdapterder
-import com.orikino.fatty.adapters.RestDetailReviewListAdapter
+import com.orikino.fatty.adapters.RestaurantTopRatingsAdapter
 import com.orikino.fatty.app.FattyApp
 import com.orikino.fatty.databinding.ActivityRestaurantMoreInfoBinding
 import com.orikino.fatty.domain.model.FoodMenuByRestaurantVO
-import com.orikino.fatty.domain.responses.RestDetailReviewListResponse
+import com.orikino.fatty.domain.model.RestaurantRatingSummaryVO
 import com.orikino.fatty.domain.view_model.RestaurantDetailViewModel
+import com.orikino.fatty.domain.view_model.RestaurantRatingsViewModel
 import com.orikino.fatty.domain.viewstates.RestaurantDetailViewState
 import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
 import com.orikino.fatty.ui.views.activities.base.MainActivity
@@ -39,6 +43,7 @@ import com.orikino.fatty.utils.ImageUrlProvider
 import com.orikino.fatty.utils.LoadingProgressDialog
 import com.orikino.fatty.utils.LocaleHelper
 import com.orikino.fatty.utils.PreferenceUtils
+import com.orikino.fatty.utils.VerticalSpaceItemDecoration
 import com.orikino.fatty.utils.SuccessDialog
 import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
@@ -64,7 +69,8 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
     lateinit var imageUrlProvider: ImageUrlProvider
     private var restAvailableTimeAdapter : RestAviableTimeAdapterder? = null
 
-    private var restDetailReviewListAdapter: RestDetailReviewListAdapter? = null
+    private val ratingsViewModel: RestaurantRatingsViewModel by viewModels()
+    private var topRatingsAdapter: RestaurantTopRatingsAdapter? = null
     companion object {
         const val RESTAURANT_ID = "restaurant_id"
         const val RESTAURANT = "restaurant"
@@ -100,66 +106,50 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         bindRestaurantInfo()
         setUpAvailableTimeRecycler()
         restaurant.available_time.let { restAvailableTimeAdapter?.setNewData(it) }
-        setUpReviewList()
-        _binding.rbtAbout.isChecked = true
-        checkAboutView()
+        setUpTopRatings()
+        showAbout()
 
         setUpObserver()
+        ratingsViewModel.load(restaurant_id)
     }
 
 
     private fun setUpAboutReview() {
-        _binding.rbgStateCheck.setOnCheckedChangeListener { radioGroup, id ->
-            if (id == R.id.rbt_about) {
-                _binding.rbtAbout.isChecked = true
-                _binding.rbtReview.isChecked = false
-                _binding.rlReview.gone()
-                checkAboutView()
-            } else {
-                _binding.rlReview.show()
-                _binding.rbtAbout.isChecked = false
-                _binding.rbtReview.isChecked = true
-                viewModel.fetchRestReviewList(restaurant.restaurant_id,1)
-                checkReview()
-            }
-        }
+        _binding.btnTabAbout.setOnClickListener { showAbout() }
+        _binding.btnTabRatings.setOnClickListener { showRatings() }
     }
 
-    private fun checkAboutView() {
-        _binding.rbtAbout.background = ContextCompat.getDrawable(this,R.drawable.radio_selected_bg)
-        _binding.rbtAbout.setTextColor(ContextCompat.getColor(this,R.color.white))
-        _binding.rbtReview.background = ContextCompat.getDrawable(this,R.drawable.bg_tab_unselected)
-        _binding.rbtReview.setTextColor(ContextCompat.getColor(this,R.color.text_primary_01))
-        showAboutUpdateUI()
-    }
-
-    private fun checkReview() {
-        _binding.rbtAbout.background = ContextCompat.getDrawable(this,R.drawable.bg_tab_unselected)
-        _binding.rbtAbout.setTextColor(ContextCompat.getColor(this,R.color.text_primary_01))
-        _binding.rbtReview.background = ContextCompat.getDrawable(this,R.drawable.radio_selected_bg)
-        _binding.rbtReview.setTextColor(ContextCompat.getColor(this,R.color.white))
-        showReviewUpdateUI()
-    }
-
-    private fun showAboutUpdateUI() {
+    private fun showAbout() {
+        styleTab(_binding.btnTabAbout, true)
+        styleTab(_binding.btnTabRatings, false)
         _binding.rlAbout.show()
         _binding.rlReview.gone()
     }
 
-    private fun showReviewUpdateUI() {
+    private fun showRatings() {
+        styleTab(_binding.btnTabAbout, false)
+        styleTab(_binding.btnTabRatings, true)
         _binding.rlAbout.gone()
         _binding.rlReview.show()
-        viewModel.fetchRestReviewList(restaurant.restaurant_id,1)
     }
+
+    private fun styleTab(tab: TextView, selected: Boolean) {
+        tab.backgroundTintList = ContextCompat.getColorStateList(
+            this, if (selected) R.color.fattyPrimary else R.color.natural_200
+        )
+        tab.setTextColor(
+            ContextCompat.getColor(this, if (selected) R.color.white else R.color.text_primary_01)
+        )
+    }
+
     private fun setUpObserver() {
         viewModel.viewState.observe(this) { render(it) }
+        ratingsViewModel.summary.observe(this) { bindRatingSummary(it) }
+        ratingsViewModel.topRatings.observe(this) { topRatingsAdapter?.setNewData(it.toMutableList()) }
     }
 
     private fun render(state : RestaurantDetailViewState) {
         when(state) {
-            is RestaurantDetailViewState.OnSuccessRestReviewList -> renderOnSuccessRestaurantList(state)
-            is RestaurantDetailViewState.OnFailRestRestReviewList -> renderOnFailRestaurantList(state)
-
             is RestaurantDetailViewState.OnLoadingOperateWishList -> renderOnLoadingOperateWishList()
             is RestaurantDetailViewState.OnSuccessOperateList -> renderOnSuccessOperateWishList(
                 state
@@ -192,79 +182,49 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         }
     }
 
-    private fun renderOnFailRestaurantList(state: RestaurantDetailViewState.OnFailRestRestReviewList) {
-        when (state.message) {
-            "Server Issue" -> showSnackBar("Server Error! ${state.message}")
-            "Another Login" ->
-                WarningDialog.Builder(this,
-                    resources.getString(R.string.already_login_title),
-                    resources.getString(R.string.already_login_msg),
-                    resources.getString(R.string.force_login),
-                    callback = {
-                        PreferenceUtils.clearCache()
-                        finish()
-                        //startActivity<SplashActivity>()
-                        val intent = Intent(this, SplashActivity::class.java)
-                        startActivity(intent)
-                        finish()
-                    })
-                    .show(supportFragmentManager, RestaurantMoreInfoActivity::class.simpleName)
+    private fun bindRatingSummary(summary: RestaurantRatingSummaryVO) {
+        if (summary.totalCount == 0) {
+            _binding.llNoReview.show()
+            _binding.llContentReview.gone()
+            return
+        }
+        _binding.llNoReview.gone()
+        _binding.llContentReview.show()
 
-            "Denied" -> WarningDialog.Builder(this,
-                resources.getString(R.string.maintain_title),
-                resources.getString(R.string.maintain_msg),
-                "OK",
-                callback = { finishAffinity() })
-                .show(supportFragmentManager, RestaurantMoreInfoActivity::class.simpleName)
+        _binding.tvAverage.text = String.format(Locale.US, "%.1f", summary.average)
+        _binding.tvBasedOn.text =
+            getString(R.string.txt_based_on_ratings, String.format(Locale.US, "%,d", summary.totalCount))
 
-            else -> {
-                showSnackBar(state.message!!)
-            }
-
+        // Whole stars, filled up to the rounded average.
+        val stars = _binding.llAverageStars
+        stars.removeAllViews()
+        val size = (20 * resources.displayMetrics.density).toInt()
+        val filled = Math.round(summary.average).toInt()
+        for (i in 1..5) {
+            stars.addView(ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(size, size)
+                setImageResource(if (i <= filled) R.drawable.ic_star else R.drawable.ic_star_unselected)
+            })
         }
 
-    }
-
-
-    private fun renderOnSuccessRestaurantList(state: RestaurantDetailViewState.OnSuccessRestReviewList) {
-        _binding.rlReview.show()
-        if ( state.data.success == true) {
-            _binding.rbtReview.isChecked = true
-            if (state.data.data?.reviews?.data.isNullOrEmpty()) {
-                _binding.llContentReview.visibility = View.GONE
-                _binding.llNoReview.show()
-
-            } else {
-                _binding.llNoReview.gone()
-                _binding.llContentReview.visibility = View.VISIBLE
-                state.data.data?.let { bindReviewUI(it) }
-
-            }
-
+        // Each bar is scaled against the most common star value.
+        val max = (summary.countByStar.values.maxOrNull() ?: 1).coerceAtLeast(1)
+        listOf(
+            5 to _binding.pbStar5, 4 to _binding.pbStar4, 3 to _binding.pbStar3,
+            2 to _binding.pbStar2, 1 to _binding.pbStar1
+        ).forEach { (star, bar) ->
+            bar.setProgressCompat((summary.countByStar[star] ?: 0) * 100 / max, false)
         }
     }
 
-    private fun bindReviewUI(data : RestDetailReviewListResponse.Data) {
-        _binding.tvReviewCount.text = "${data.rating}"
-        _binding.tvTitleCount.text = "${"Ratings $ Reviews"} ${data.rating_count}"
-        //_binding.ratingBar.rating = data.rating.toFloat()
-        data.reviews?.data?.let { restDetailReviewListAdapter?.setNewData(it) }
-    }
-    private fun setUpReviewList() {
-        val linearLayoutManager =
-            LinearLayoutManager(FattyApp.getInstance(), LinearLayoutManager.VERTICAL,false)
-        _binding.rvReview.layoutManager = linearLayoutManager
-        _binding.rvReview.addItemDecoration(
-            EqualSpacingItemDecoration(
-                24,
-                EqualSpacingItemDecoration.VERTICAL
-            )
+    private fun setUpTopRatings() {
+        _binding.rvTopRatings.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
+        _binding.rvTopRatings.addItemDecoration(
+            VerticalSpaceItemDecoration((12 * resources.displayMetrics.density).toInt())
         )
-        _binding.rvReview.setHasFixedSize(true)
-        _binding.rvReview.isNestedScrollingEnabled = true
-        restDetailReviewListAdapter = RestDetailReviewListAdapter(this)
-
-        _binding.rvReview.adapter = restDetailReviewListAdapter
+        topRatingsAdapter = RestaurantTopRatingsAdapter(this)
+        _binding.rvTopRatings.adapter = topRatingsAdapter
     }
 
 
@@ -309,13 +269,6 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
 
             //restAvailableTimeAdapter?.setNewData(restaurant.available_time)
 
-            if (restaurant.rating == 0.0) {
-                _binding.llNoReview.show()
-            } else {
-                _binding.llNoReview.gone()
-                _binding.tvTitleCount.text = "Ratings & Reviews ( ${restaurant.rating} )"
-                _binding.tvReviewCount.text = "${restaurant.rating} "
-            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

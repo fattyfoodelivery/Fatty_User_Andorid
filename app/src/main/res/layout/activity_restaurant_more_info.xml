@@ -253,55 +253,45 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
-        <RadioGroup
+        <LinearLayout
             android:id="@+id/rbg_state_check"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginLeft="8dp"
-            android:visibility="gone"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginRight="8dp"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal"
-            android:weightSum="2"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
 
+            <TextView
+                android:id="@+id/btn_tab_about"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_selected"
+            android:backgroundTint="@color/natural_200"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/fatty_regular"
+            android:gravity="center"
+            android:textColor="@color/text_primary_01"
+            android:textSize="16sp"
+                android:text="@string/str_about" />
 
-            <RadioButton
-                android:id="@+id/rbt_about"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/radio_selected_bg"
-                android:button="@android:color/transparent"
-                android:checked="true"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:fontFamily="@font/fatty_regular"
-                android:gravity="center"
-                android:text="About"/>
-
-
-            <RadioButton
-                android:id="@+id/rbt_review"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="18dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tab_unselected"
-                android:button="@android:color/transparent"
-                android:checked="true"
-                android:fontFamily="@font/fatty_regular"
-                android:gravity="center"
-                android:text="Review"
-                android:textSize="16sp"
-                android:textColor="@color/text_primary_01" />
-
-        </RadioGroup>
+            <TextView
+                android:id="@+id/btn_tab_ratings"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_selected"
+            android:backgroundTint="@color/natural_200"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/fatty_regular"
+            android:gravity="center"
+            android:textColor="@color/text_primary_01"
+            android:textSize="16sp"
+                android:layout_marginStart="8dp"
+                android:text="@string/txt_ratings" />
+        </LinearLayout>
 
 
             <!--Rl About-->
@@ -379,102 +369,256 @@
 
             </RelativeLayout>
 
-            <!--Rl Review-->
+            <!--Rl Ratings-->
             <RelativeLayout
                 android:id="@+id/rl_review"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_below="@id/rbg_state_check"
-                android:layout_centerInParent="true">
+                android:visibility="gone">
 
-                <!--ll empty review-->
+                <!--empty state-->
                 <LinearLayout
                     android:id="@+id/ll_no_review"
                     android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginTop="120dp"
                     android:orientation="vertical"
-                    android:visibility="visible"
-                    android:layout_marginTop="150dp"
-                    android:layout_centerInParent="true">
+                    android:visibility="gone">
+
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:src="@drawable/placeholder_no_review"/>
+                        android:contentDescription="@string/content_desc"
+                        android:src="@drawable/ic_no_rating" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Not Reviews Yet"
-                        android:textSize="18sp"
-                        android:fontFamily="@font/fatty_regular"
-                        android:textColor="@color/text_secondary_02"
+                        android:layout_gravity="center_horizontal"
                         android:layout_marginTop="16dp"
-                        android:layout_gravity="center_horizontal"/>
+                        android:fontFamily="@font/fatty_regular"
+                        android:text="@string/txt_no_restaurant_ratings_yet"
+                        android:textColor="@color/text_secondary_02"
+                        android:textSize="18sp" />
                 </LinearLayout>
 
-                <!--ll rootview-->
+                <!--content-->
                 <LinearLayout
                     android:id="@+id/ll_content_review"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="16dp"
-                    android:visibility="gone">
+                    android:orientation="vertical">
 
-                    <RelativeLayout
-                        android:id="@+id/rl_top_view"
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:id="@+id/tv_title_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ratings &amp; Reviews"
-                            android:textColor="@color/textPrimary02"
-                            android:fontFamily="@font/fatty_regular"
-                            android:textSize="14sp"/>
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="@color/surface_rating_summary"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="0dp">
+
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:layout_below="@id/tv_title_count"
-                            android:layout_marginTop="12dp">
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tv_average"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/fatty_semibold"
+                                    android:textColor="@color/text_primary_01"
+                                    android:textSize="40sp"
+                                    tools:text="4.2" />
+
+                                <LinearLayout
+                                    android:id="@+id/ll_average_stars"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal" />
+
+                                <TextView
+                                    android:id="@+id/tv_based_on"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:fontFamily="@font/fatty_regular"
+                                    android:textColor="@color/text_secondary_01"
+                                    android:textSize="12sp"
+                                    tools:text="Based on 10,973 ratings" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="24dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="0dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
                             <TextView
-                                android:id="@+id/tv_review_count"
-                                android:layout_width="wrap_content"
+                                android:layout_width="16dp"
                                 android:layout_height="wrap_content"
-                                android:text="4.0"
-                                android:layout_gravity="center_vertical"
+                                android:fontFamily="@font/fatty_regular"
+                                android:text="5"
                                 android:textColor="@color/text_primary_01"
-                                android:fontFamily="@font/fatty_semibold"
-                                android:textSize="20sp"/>
-                            <RatingBar
-                                android:id="@+id/rating_bar"
-                                android:layout_width="wrap_content"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pb_star_5"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:numStars="5"
-                                android:isIndicator="false"
-                                android:layout_marginStart="12dp"
-                                style="@style/Widget.AppCompat.RatingBar.Indicator"
-                                android:progressTint="@color/fattyPrimary"
-                                android:rating="4"
-                                android:stepSize="1"/>
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/surfaceAccent"
+                                app:trackColor="@color/natural_200"
+                                app:trackCornerRadius="3dp"
+                                app:trackThickness="6dp" />
                         </LinearLayout>
 
-                    </RelativeLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="16dp"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/fatty_regular"
+                                android:text="4"
+                                android:textColor="@color/text_primary_01"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pb_star_4"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/surfaceAccent"
+                                app:trackColor="@color/natural_200"
+                                app:trackCornerRadius="3dp"
+                                app:trackThickness="6dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="16dp"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/fatty_regular"
+                                android:text="3"
+                                android:textColor="@color/text_primary_01"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pb_star_3"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/surfaceAccent"
+                                app:trackColor="@color/natural_200"
+                                app:trackCornerRadius="3dp"
+                                app:trackThickness="6dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="16dp"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/fatty_regular"
+                                android:text="2"
+                                android:textColor="@color/text_primary_01"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pb_star_2"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/surfaceAccent"
+                                app:trackColor="@color/natural_200"
+                                app:trackCornerRadius="3dp"
+                                app:trackThickness="6dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="16dp"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/fatty_regular"
+                                android:text="1"
+                                android:textColor="@color/text_primary_01"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pb_star_1"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/surfaceAccent"
+                                app:trackColor="@color/natural_200"
+                                app:trackCornerRadius="3dp"
+                                app:trackThickness="6dp" />
+                        </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:fontFamily="@font/fatty_semibold"
+                        android:text="@string/txt_top_ratings"
+                        android:textColor="@color/text_primary_01"
+                        android:textSize="18sp" />
 
                     <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rv_review"
+                        android:id="@+id/rv_top_ratings"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@color/transparent"
-                        android:visibility="visible"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        tools:listitem="@layout/layout_item_review"/>
-
+                        android:nestedScrollingEnabled="false"
+                        tools:itemCount="3"
+                        tools:listitem="@layout/item_top_rating" />
                 </LinearLayout>
-
-
             </RelativeLayout>
         </RelativeLayout>
 
