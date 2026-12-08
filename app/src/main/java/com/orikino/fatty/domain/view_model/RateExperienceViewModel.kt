@@ -3,30 +3,33 @@ package com.orikino.fatty.domain.view_model
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.orikino.fatty.R
-import com.orikino.fatty.domain.model.RatingCriterionDef
+import com.orikino.fatty.data.repository.CustomerRatingRepository
+import com.orikino.fatty.domain.model.RatingFormVO
+import com.orikino.fatty.domain.model.TargetRatingRequest
+import com.orikino.fatty.domain.model.ServiceStarsRequest
+import com.orikino.fatty.domain.model.RatingSubmitRequest
+import com.orikino.fatty.domain.model.RatingSectionVO
+import com.orikino.fatty.domain.model.RatingFormTargetVO
+import com.orikino.fatty.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import retrofit2.Response
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
-/** State for the Rate Your Experience screen: the star given to each criterion, and Submit. */
+/** State for the Rate Your Experience screen: the form, the star given to each section, and Submit. */
 @HiltViewModel
-class RateExperienceViewModel @Inject constructor() : ViewModel() {
+class RateExperienceViewModel @Inject constructor(
+    private val repository: CustomerRatingRepository
+) : ViewModel() {
 
-    // TODO: criteria are mock definitions; load them (and their icons) from the API when it exists.
-    val restaurantCriteria = listOf(
-        RatingCriterionDef("restaurant_taste", R.string.txt_criteria_taste, R.drawable.ic_taste),
-        RatingCriterionDef("restaurant_portion_size", R.string.txt_criteria_portion_size, R.drawable.ic_potion_size),
-        RatingCriterionDef("restaurant_menu_variety", R.string.txt_criteria_menu_variety, R.drawable.ic_menu_variety)
-    )
-    val riderCriteria = listOf(
-        RatingCriterionDef("rider_delivery_speed", R.string.txt_criteria_delivery_speed, R.drawable.ic_delivery_speed),
-        RatingCriterionDef("rider_communication", R.string.txt_criteria_communication, R.drawable.ic_communication),
-        RatingCriterionDef("rider_cleanliness", R.string.txt_criteria_cleanliness, R.drawable.ic_cleanliness)
-    )
+    /** What to rate. Set once the form has loaded. */
+    val form = MutableLiveData<RatingFormVO>()
 
     private val stars = mutableMapOf<String, Int>()
+    private var loadJob: Job? = null
 
     /** True while Submit is in flight. */
     val isSubmitting = MutableLiveData(false)
@@ -34,22 +37,98 @@ class RateExperienceViewModel @Inject constructor() : ViewModel() {
     /** Set to true once the rating was submitted successfully. */
     val submitted = MutableLiveData(false)
 
-    /** Every criterion starts at the maximum; the user lowers what they want to. */
+    /** Set when the form could not be loaded: a Constants error key or the server's message. */
+    val loadError = MutableLiveData<String>()
+
+    fun loadForm(orderId: Int) {
+        if (form.value != null || loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            try {
+                val response = repository.fetchRatingForm(orderId)
+                val body = response.body()
+                val data = body?.data
+                if (response.isSuccessful && body?.success == true && data != null) {
+                    form.value = data
+                } else {
+                    loadError.value = when (response.code()) {
+                        500 -> Constants.SERVER_ISSUE
+                        403 -> Constants.DENIED
+                        406 -> Constants.ANOTHER_LOGIN
+                        else -> body?.message ?: Constants.SERVER_ISSUE
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                loadError.value = Constants.CONNECTION_ISSUE
+            }
+        }
+    }
+
+    /** Every section starts at the maximum; the user lowers what they want to. */
     fun starsOf(key: String): Int = stars[key] ?: MAX_STARS
 
     fun setStars(key: String, value: Int) {
         stars[key] = value
     }
 
-    // TODO: replace the mock with the real submit call once the ratings API exists.
-    fun submit() {
+    /** Set when Submit fails (a Constants error key or the server's message); null once handled. */
+    val submitError = MutableLiveData<String?>()
+
+    /** Key under which the stars of one section of one target are kept. */
+    fun starKey(target: RatingFormTargetVO, section: RatingSectionVO) =
+        "${target.target_type}_${section.rating_service_id}"
+
+    /** The request for everything shown on the form, with the stars currently selected. */
+    fun buildRequest(form: RatingFormVO) = RatingSubmitRequest(
+        listOfNotNull(form.restaurant, form.rider)
+            .filter { form.can_rate && it.isRatable }
+            .map { target ->
+                TargetRatingRequest(
+                    target.target_type.orEmpty(),
+                    target.rating_sections.orEmpty().sortedBy { it.sequence_id }.map { section ->
+                        ServiceStarsRequest(section.rating_service_id, starsOf(starKey(target, section)))
+                    }
+                )
+            }
+    )
+
+    fun submit(orderId: Int) {
+        val currentForm = form.value ?: return
         if (isSubmitting.value == true) return
         isSubmitting.value = true
         viewModelScope.launch {
-            delay(600) // simulate network latency
-            isSubmitting.value = false
-            submitted.value = true
+            try {
+                val response = repository.submitRatings(orderId, buildRequest(currentForm))
+                val body = response.body()
+                if (response.isSuccessful && body?.success == true) {
+                    submitted.value = true
+                } else {
+                    submitError.value = when (response.code()) {
+                        500 -> Constants.SERVER_ISSUE
+                        403 -> Constants.DENIED
+                        406 -> Constants.ANOTHER_LOGIN
+                        else -> body?.message ?: errorMessage(response) ?: Constants.SERVER_ISSUE
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                submitError.value = Constants.CONNECTION_ISSUE
+            } finally {
+                isSubmitting.value = false
+            }
         }
+    }
+
+    // A rejected request (e.g. already rated) explains itself in the error body's "message".
+    private fun errorMessage(response: Response<*>): String? = try {
+        response.errorBody()?.string()?.let { JSONObject(it).optString("message") }
+            ?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        null
     }
 
     companion object {

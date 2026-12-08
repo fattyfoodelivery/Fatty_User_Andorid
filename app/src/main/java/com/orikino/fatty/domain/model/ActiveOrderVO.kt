@@ -41,6 +41,8 @@ data class ActiveOrderVO(
     var order_description : String ?= null,
     @SerializedName("is_review_status")
     var is_review_status : Int = 0,
+    /** Whether the order's restaurant is a favorite. Sent by the order detail API. */
+    var in_wish_list : Boolean = false,
     @SerializedName("payment_method")
     var payment_method : PaymentMethodVO? = PaymentMethodVO(),
     @SerializedName("order_status")

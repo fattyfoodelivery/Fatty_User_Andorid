@@ -110,4 +110,9 @@ object ServiceModule {
     fun provideDeliverRatingService(@Named("MVVMClient") retrofit: Retrofit) : DeliveryRatingService{
         return retrofit.create(DeliveryRatingService::class.java)
     }
+
+    @Provides
+    fun provideCustomerRatingService(@Named("MVVMClient") retrofit: Retrofit) : CustomerRatingService{
+        return retrofit.create(CustomerRatingService::class.java)
+    }
 }

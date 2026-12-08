@@ -36,6 +36,7 @@ import com.orikino.fatty.ui.views.activities.base.MainActivity
 import com.orikino.fatty.ui.views.activities.rest_detail.RestaurantDetailViewActivity
 import com.orikino.fatty.ui.views.activities.splash.SplashActivity
 import com.orikino.fatty.utils.ConfirmDialog
+import com.orikino.fatty.utils.Constants
 import com.orikino.fatty.utils.EqualSpacingItemDecoration
 import com.orikino.fatty.utils.FattyMap
 import com.orikino.fatty.utils.GpsTracker
@@ -46,6 +47,7 @@ import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.VerticalSpaceItemDecoration
 import com.orikino.fatty.utils.SuccessDialog
 import com.orikino.fatty.utils.WarningDialog
+import com.orikino.fatty.utils.helper.bindRatingChip
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
@@ -108,9 +110,15 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         restaurant.available_time.let { restAvailableTimeAdapter?.setNewData(it) }
         setUpTopRatings()
         showAbout()
+        // Nothing to show on the Ratings tab until the summary arrives.
+        _binding.llContentReview.gone()
 
         setUpObserver()
-        ratingsViewModel.load(restaurant_id)
+        loadRatings()
+    }
+
+    private fun loadRatings() {
+        ratingsViewModel.load(restaurant.restaurant_id.takeIf { it != 0 } ?: restaurant_id)
     }
 
 
@@ -131,6 +139,7 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         styleTab(_binding.btnTabRatings, true)
         _binding.rlAbout.gone()
         _binding.rlReview.show()
+        loadRatings() // retries if the first attempt failed
     }
 
     private fun styleTab(tab: TextView, selected: Boolean) {
@@ -146,6 +155,11 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         viewModel.viewState.observe(this) { render(it) }
         ratingsViewModel.summary.observe(this) { bindRatingSummary(it) }
         ratingsViewModel.topRatings.observe(this) { topRatingsAdapter?.setNewData(it.toMutableList()) }
+        ratingsViewModel.error.observe(this) { message ->
+            if (message == null) return@observe
+            showRatingsError(message)
+            ratingsViewModel.error.value = null
+        }
     }
 
     private fun render(state : RestaurantDetailViewState) {
@@ -182,8 +196,33 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         }
     }
 
+    private fun showRatingsError(message: String) {
+        when (message) {
+            Constants.ANOTHER_LOGIN -> WarningDialog.Builder(this,
+                resources.getString(R.string.already_login_title),
+                resources.getString(R.string.already_login_msg),
+                resources.getString(R.string.force_login),
+                callback = {
+                    PreferenceUtils.clearCache()
+                    finish()
+                    startActivity(Intent(this, SplashActivity::class.java))
+                }).show(supportFragmentManager, RestaurantMoreInfoActivity::class.simpleName)
+
+            Constants.DENIED -> WarningDialog.Builder(this,
+                resources.getString(R.string.maintain_title),
+                resources.getString(R.string.maintain_msg),
+                "OK",
+                callback = { finishAffinity() }
+            ).show(supportFragmentManager, RestaurantMoreInfoActivity::class.simpleName)
+
+            else -> showSnackBar(message)
+        }
+    }
+
     private fun bindRatingSummary(summary: RestaurantRatingSummaryVO) {
-        if (summary.totalCount == 0) {
+        // The summary is current, so the header chip follows it to match the card below.
+        bindRatingChip(_binding.llReview, _binding.imageView4, _binding.tvRatingCount, summary.average_rating)
+        if (summary.total_ratings == 0) {
             _binding.llNoReview.show()
             _binding.llContentReview.gone()
             return
@@ -191,15 +230,15 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         _binding.llNoReview.gone()
         _binding.llContentReview.show()
 
-        _binding.tvAverage.text = String.format(Locale.US, "%.1f", summary.average)
+        _binding.tvAverage.text = String.format(Locale.US, "%.1f", summary.average_rating)
         _binding.tvBasedOn.text =
-            getString(R.string.txt_based_on_ratings, String.format(Locale.US, "%,d", summary.totalCount))
+            getString(R.string.txt_based_on_ratings, String.format(Locale.US, "%,d", summary.total_ratings))
 
         // Whole stars, filled up to the rounded average.
         val stars = _binding.llAverageStars
         stars.removeAllViews()
         val size = (20 * resources.displayMetrics.density).toInt()
-        val filled = Math.round(summary.average).toInt()
+        val filled = Math.round(summary.average_rating).toInt()
         for (i in 1..5) {
             stars.addView(ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size)
@@ -207,13 +246,11 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
             })
         }
 
-        // Each bar is scaled against the most common star value.
-        val max = (summary.countByStar.values.maxOrNull() ?: 1).coerceAtLeast(1)
         listOf(
             5 to _binding.pbStar5, 4 to _binding.pbStar4, 3 to _binding.pbStar3,
             2 to _binding.pbStar2, 1 to _binding.pbStar1
         ).forEach { (star, bar) ->
-            bar.setProgressCompat((summary.countByStar[star] ?: 0) * 100 / max, false)
+            bar.setProgressCompat(Math.round(summary.percentageOf(star)).toInt(), false)
         }
     }
 
@@ -223,7 +260,7 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
         _binding.rvTopRatings.addItemDecoration(
             VerticalSpaceItemDecoration((12 * resources.displayMetrics.density).toInt())
         )
-        topRatingsAdapter = RestaurantTopRatingsAdapter(this)
+        topRatingsAdapter = RestaurantTopRatingsAdapter(this, imageUrlProvider)
         _binding.rvTopRatings.adapter = topRatingsAdapter
     }
 
@@ -258,8 +295,7 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
             _binding.tvTitleRestName.text = restaurant.toDefaultRestaurantName()
             _binding.tvTitleDistance.text = restaurant.average_time.toString()
                 .plus("mins ・ ").plus(restaurant.distance).plus("km")
-            // TODO required api response
-            _binding.tvRatingCount.text = restaurant.rating.toString()
+            bindRatingChip(_binding.llReview, _binding.imageView4, _binding.tvRatingCount, restaurant.rating)
             _binding.tvRestaurantName.text = restaurant.toDefaultRestaurantName()
             _binding.tvRestaurantAddress.text = restaurant.restaurant_address_en
             _binding.tvDurationDistance.text = "${restaurant.distance_time.toHourMinuteString()}・${restaurant.distance} km"

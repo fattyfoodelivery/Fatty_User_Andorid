@@ -8,6 +8,11 @@ object ApiRouteConstant {
     const val routePrivacyPolicy = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/application/customers/privacy"
     const val routeTermAndCondition = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/application/customers/termsandconditions"
     const val routeLogoutApp = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/logout"
+    const val routeRatingForm = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/orders/{order_id}/rating_form"
+    const val routeSubmitRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/orders/{order_id}/ratings"
+    const val routeRestaurantRatingSummary = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/restaurants/{restaurant_id}/rating_summary"
+    const val routeRestaurantRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/restaurants/{restaurant_id}/ratings"
+    const val routeMyRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/me/ratings"
     const val routeHome = NEWPNS + "api/v2/fatty/customer/home_page"
 
     const val routeServiceItem = NEWPNS + "api/v2/fatty/202221/lashio/main/admin/store_services/service_items"

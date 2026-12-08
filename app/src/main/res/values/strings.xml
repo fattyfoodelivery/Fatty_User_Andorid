@@ -438,12 +438,7 @@
     <string name="txt_rating_overall">Overall</string>
     <string name="txt_rate_experience_title">Rate Your Experience</string>
     <string name="txt_rate_experience_subtitle">Your feedback will help us provide better service.</string>
-    <string name="txt_criteria_taste">Taste</string>
-    <string name="txt_criteria_portion_size">Portion size</string>
-    <string name="txt_criteria_menu_variety">Menu variety</string>
-    <string name="txt_criteria_delivery_speed">Delivery Speed</string>
-    <string name="txt_criteria_communication">Communication</string>
-    <string name="txt_criteria_cleanliness">Cleanliness</string>
+    <string name="txt_rating_unavailable">This order can\'t be rated.</string>
     <string name="txt_leave_page_title">Leave this page?</string>
     <string name="txt_leave_page_desc">Your ratings haven\'t been submitted yet. Are you sure you want to leave?</string>
     <string name="txt_stay">Stay</string>

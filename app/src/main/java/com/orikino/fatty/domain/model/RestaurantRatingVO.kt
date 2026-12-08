@@ -1,28 +1,35 @@
 package com.orikino.fatty.domain.model
 
-import com.google.gson.annotations.SerializedName
+// Parsed by Moshi's reflective adapter, which matches JSON keys by property name,
+// so these are named exactly as the API sends them.
 
-/**
- * Overall rating of a restaurant: how many ratings it got for each star value.
- * Field names are provisional until the backend contract is defined.
- */
+/** How many ratings gave a restaurant [stars] stars. */
+data class RatingDistributionVO(
+    var stars: Int = 0,
+    var count: Int = 0,
+    /** Share of all ratings, 0-100. */
+    var percentage: Double = 0.0
+)
+
+/** Overall rating of a restaurant. */
 data class RestaurantRatingSummaryVO(
-    @SerializedName("count_by_star")
-    var countByStar: Map<Int, Int> = emptyMap()
+    var restaurant_id: Int = 0,
+    var average_rating: Double = 0.0,
+    var total_ratings: Int = 0,
+    var rating_distribution: List<RatingDistributionVO>? = null
 ) {
-    val totalCount: Int get() = countByStar.values.sum()
-
-    val average: Double
-        get() = if (totalCount == 0) 0.0
-        else countByStar.entries.sumOf { it.key * it.value }.toDouble() / totalCount
+    fun percentageOf(stars: Int): Double =
+        rating_distribution?.firstOrNull { it.stars == stars }?.percentage ?: 0.0
 }
 
-/** One customer's rating of a restaurant, scored per criterion. */
+/** One customer's rating of a restaurant, scored per service. */
 data class RestaurantTopRatingVO(
-    @SerializedName("customer_name")
-    var customerName: String = "",
-    @SerializedName("review_date")
-    var reviewDate: String = "",
-    @SerializedName("criteria")
-    var criteria: List<RatingCriteriaVO> = emptyList()
+    var order_rating_id: String? = null,
+    /** Already masked by the server, e.g. "M***k". */
+    var customer_name: String? = null,
+    var customer_image: String? = null,
+    var average_rating: Double = 0.0,
+    /** "yyyy-MM-dd HH:mm:ss" */
+    var rated_at: String? = null,
+    var rating_details: List<RatingServiceVO>? = null
 )

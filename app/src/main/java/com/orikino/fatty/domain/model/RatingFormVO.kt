@@ -1,0 +1,58 @@
+package com.orikino.fatty.domain.model
+
+// The rating form the backend builds for an order. Parsed by Moshi's reflective adapter, which
+// matches JSON keys by property name, so these are named exactly as the API sends them.
+// `existing_rating` is left out until its shape is known.
+
+data class LocalizedNameVO(
+    var en: String? = null,
+    var my: String? = null,
+    var zh: String? = null
+) {
+    /** The name for the app language ("en", "zh", otherwise Burmese), falling back to English. */
+    fun forLanguage(language: String?): String {
+        val localized = when (language) {
+            "en" -> en
+            "zh" -> zh
+            else -> my
+        }
+        return localized?.takeIf { it.isNotBlank() } ?: en.orEmpty()
+    }
+}
+
+/** One thing to score, e.g. TASTE. */
+data class RatingSectionVO(
+    var rating_service_id: Int = 0,
+    var name: LocalizedNameVO? = null,
+    var code: String? = null,
+    var sequence_id: Int = 0
+)
+
+data class RatingTargetInfoVO(
+    var id: Int = 0,
+    var name: String? = null,
+    var profile_image: String? = null
+)
+
+/** The restaurant or rider to be rated. */
+data class RatingFormTargetVO(
+    var target_type: String? = null,
+    var target_id: Int = 0,
+    var info: RatingTargetInfoVO? = null,
+    var can_rate: Boolean = false,
+    var is_rated: Boolean = false,
+    var rating_sections: List<RatingSectionVO>? = null
+) {
+    /** Whether this target should appear on the form. */
+    val isRatable: Boolean get() = can_rate && !is_rated && !rating_sections.isNullOrEmpty()
+}
+
+data class RatingFormVO(
+    var order_id: Int = 0,
+    /** "FOOD" or "PARCEL" */
+    var order_type: String? = null,
+    var order_status_id: Int = 0,
+    var can_rate: Boolean = false,
+    var rider: RatingFormTargetVO? = null,
+    var restaurant: RatingFormTargetVO? = null
+)

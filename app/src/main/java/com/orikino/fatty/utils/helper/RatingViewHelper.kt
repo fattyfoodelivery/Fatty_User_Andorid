@@ -1,11 +1,16 @@
 package com.orikino.fatty.utils.helper
 
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ItemRatingCriteriaBinding
 import com.orikino.fatty.domain.model.RatingCriteriaVO
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /** Fills [container] with one row per criterion: its label on the left and `star` filled stars on the right. */
 fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>) {
@@ -23,5 +28,28 @@ fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>
             })
         }
         container.addView(row.root)
+    }
+}
+
+/** The API's "yyyy-MM-dd HH:mm:ss" rating time as "08 Dec 2026 | 11:56 AM"; unparsable text is kept. */
+fun formatRatedAt(ratedAt: String?): String {
+    if (ratedAt.isNullOrBlank()) return ""
+    return try {
+        val parsed = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(ratedAt)
+        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.getDefault()).format(parsed!!)
+    } catch (e: ParseException) {
+        ratedAt
+    }
+}
+
+/** The star chip in a restaurant screen's header: "★ 4.2", or "No review" when unrated. */
+fun bindRatingChip(chip: View, star: View, label: TextView, rating: Double) {
+    chip.visibility = View.VISIBLE
+    if (rating > 0) {
+        star.visibility = View.VISIBLE
+        label.text = String.format(Locale.US, "%.1f", rating)
+    } else {
+        star.visibility = View.GONE
+        label.setText(R.string.no_review)
     }
 }

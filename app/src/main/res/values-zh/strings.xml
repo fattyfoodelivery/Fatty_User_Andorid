@@ -419,12 +419,7 @@
     <string name="txt_rating_overall">总体</string>
     <string name="txt_rate_experience_title">评价您的体验</string>
     <string name="txt_rate_experience_subtitle">您的反馈将帮助我们提供更好的服务。</string>
-    <string name="txt_criteria_taste">口味</string>
-    <string name="txt_criteria_portion_size">分量</string>
-    <string name="txt_criteria_menu_variety">菜品种类</string>
-    <string name="txt_criteria_delivery_speed">配送速度</string>
-    <string name="txt_criteria_communication">沟通</string>
-    <string name="txt_criteria_cleanliness">整洁度</string>
+    <string name="txt_rating_unavailable">此订单无法评分。</string>
     <string name="txt_leave_page_title">离开此页面？</string>
     <string name="txt_leave_page_desc">您的评分尚未提交。确定要离开吗？</string>
     <string name="txt_stay">留下</string>

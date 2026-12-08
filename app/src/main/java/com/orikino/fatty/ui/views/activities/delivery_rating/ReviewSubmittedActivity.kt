@@ -88,7 +88,9 @@ class ReviewSubmittedActivity : AppCompatActivity() {
     private fun observe() {
         orderViewModel.viewStateOrderDetail.observe(this) { state ->
             if (state is OrderDetailWithRatingViewState.OnSuccessOrderDetailWithRating) {
-                state.data.data?.restaurant?.let { bindRestaurant(it) }
+                state.data.data?.let { order ->
+                    order.restaurant?.let { bindRestaurant(it, order.in_wish_list) }
+                }
             }
         }
         wishListViewModel.viewState.observe(this) { state ->
@@ -103,7 +105,7 @@ class ReviewSubmittedActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindRestaurant(data: RecommendRestaurantVO) {
+    private fun bindRestaurant(data: RecommendRestaurantVO, favorite: Boolean) {
         restaurant = data
         binding.tvRestaurantName.text = data.toDefaultRestaurantName()
         val category = data.toDefaultRestaurantCategoryName()
@@ -118,7 +120,7 @@ class ReviewSubmittedActivity : AppCompatActivity() {
             .placeholder(R.drawable.restaurant_default_img)
             .error(R.drawable.restaurant_default_img)
             .into(binding.ivRestaurant)
-        showFavorite(data.is_wish)
+        showFavorite(favorite)
         binding.cardRestaurant.visibility = View.VISIBLE
     }
 

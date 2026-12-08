@@ -26,18 +26,27 @@ import com.orikino.fatty.ui.views.activities.order.OrderDetailActivity
 import com.orikino.fatty.ui.views.activities.parcel.ParcelDetailActivity
 import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.VerticalSpaceItemDecoration
+import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
+import com.orikino.fatty.utils.Constants
+import com.orikino.fatty.utils.ImageUrlProvider
 import com.orikino.fatty.utils.LocaleHelper
+import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
 import com.orikino.fatty.utils.helper.showSnackBar
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MyRatingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMyRatingsBinding
     private lateinit var ratingsAdapter: MyRatingsAdapter
+
+    @Inject
+    lateinit var imageUrlProvider: ImageUrlProvider
+
     private val viewModel: MyRatingsViewModel by viewModels()
 
     companion object {
@@ -60,14 +69,14 @@ class MyRatingsActivity : AppCompatActivity() {
         setUpRecycler()
         subscribeUI()
         binding.ivBack.setOnClickListener { finish() }
-        binding.swipeRefresh.setOnRefreshListener { viewModel.fetchMyRatings() }
+        binding.swipeRefresh.setOnRefreshListener { viewModel.refresh() }
         // The list is nested inside the refresh layout, so tell it when the list can still scroll up.
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
             binding.rvRatings.canScrollVertically(-1)
         }
         setUpFilters()
 
-        if (savedInstanceState == null) viewModel.fetchMyRatings()
+        if (viewModel.viewState.value == null) viewModel.refresh()
     }
 
     private fun setUpFilters() {
@@ -106,13 +115,23 @@ class MyRatingsActivity : AppCompatActivity() {
     }
 
     private fun setUpRecycler() {
-        ratingsAdapter = MyRatingsAdapter(this) { openOrderDetail(it) }
+        ratingsAdapter = MyRatingsAdapter(this, imageUrlProvider) { openOrderDetail(it) }
         binding.rvRatings.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
         binding.rvRatings.addItemDecoration(
             VerticalSpaceItemDecoration((16 * resources.displayMetrics.density).toInt())
         )
         binding.rvRatings.adapter = ratingsAdapter
+        // Load the next page as the user nears the end of the list.
+        binding.rvRatings.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
+                val manager = recyclerView.layoutManager as LinearLayoutManager
+                if (manager.findLastVisibleItemPosition() >= ratingsAdapter.itemCount - 3) {
+                    viewModel.loadNextPage()
+                }
+            }
+        })
     }
 
     private fun showEmptyState() {
@@ -152,19 +171,49 @@ class MyRatingsActivity : AppCompatActivity() {
     }
 
     private fun render(state: MyRatingsViewState) {
+        updateFilterUI()
         when (state) {
-            is MyRatingsViewState.OnLoadingMyRatings -> binding.swipeRefresh.isRefreshing = true
+            is MyRatingsViewState.OnLoadingMyRatings -> {
+                // Don't leave the previous filter's orders on screen while loading.
+                ratingsAdapter.setNewData(mutableListOf())
+                binding.emptyView.root.gone()
+                binding.rlCountSort.show()
+                binding.tvOrderCount.text = ""
+                binding.swipeRefresh.isRefreshing = true
+            }
             is MyRatingsViewState.OnSuccessMyRatings -> {
                 binding.swipeRefresh.isRefreshing = false
-                updateFilterUI()
-                binding.tvOrderCount.text = getString(R.string.txt_rating_orders_count, state.data.size)
+                binding.tvOrderCount.text = getString(R.string.txt_rating_orders_count, state.totalOrders)
                 ratingsAdapter.setNewData(state.data.toMutableList())
                 if (state.data.isEmpty()) showEmptyState() else hideEmptyState()
             }
             is MyRatingsViewState.OnFailMyRatings -> {
                 binding.swipeRefresh.isRefreshing = false
-                showSnackBar(state.message)
+                renderError(state.message)
             }
+        }
+    }
+
+    private fun renderError(message: String) {
+        when (message) {
+            Constants.ANOTHER_LOGIN -> WarningDialog.Builder(this,
+                resources.getString(R.string.already_login_title),
+                resources.getString(R.string.already_login_msg),
+                resources.getString(R.string.force_login),
+                callback = {
+                    PreferenceUtils.clearCache()
+                    finish()
+                    startActivity(LoginActivity.getIntent("my_ratings"))
+                }).show(supportFragmentManager, MyRatingsActivity::class.simpleName)
+
+            Constants.DENIED -> WarningDialog.Builder(this,
+                resources.getString(R.string.maintain_title),
+                resources.getString(R.string.maintain_msg),
+                "OK",
+                callback = { finishAffinity() }
+            ).show(supportFragmentManager, MyRatingsActivity::class.simpleName)
+
+            else -> showSnackBar(message)
         }
     }
 

@@ -2,40 +2,71 @@ package com.orikino.fatty.domain.view_model
 
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.orikino.fatty.domain.model.RatingCriteriaVO
+import androidx.lifecycle.viewModelScope
+import com.orikino.fatty.data.repository.CustomerRatingRepository
 import com.orikino.fatty.domain.model.RestaurantRatingSummaryVO
 import com.orikino.fatty.domain.model.RestaurantTopRatingVO
+import com.orikino.fatty.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import retrofit2.Response
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
-/** Ratings tab of the restaurant info screen. Serves mock data until the ratings API exists. */
+/** Ratings tab of the restaurant info screen: the summary card and the top ratings. */
 @HiltViewModel
-class RestaurantRatingsViewModel @Inject constructor() : ViewModel() {
+class RestaurantRatingsViewModel @Inject constructor(
+    private val repository: CustomerRatingRepository
+) : ViewModel() {
 
     val summary = MutableLiveData<RestaurantRatingSummaryVO>()
     val topRatings = MutableLiveData<List<RestaurantTopRatingVO>>()
 
-    // TODO: replace the mock data with a repository call keyed by restaurantId.
-    fun load(@Suppress("UNUSED_PARAMETER") restaurantId: Int) {
-        if (summary.value != null) return
-        summary.value = RestaurantRatingSummaryVO(
-            mapOf(5 to 5100, 4 to 3900, 3 to 1200, 2 to 520, 1 to 253)
-        )
-        topRatings.value = listOf(
-            mockRating("A***a", "10 Jan 2024 | 7:00 PM", 5, 5, 5),
-            mockRating("C***y", "10 Jan 2024 | 7:00 PM", 4, 4, 4),
-            mockRating("M****e", "10 Jan 2024 | 7:00 PM", 5, 4, 5),
-            mockRating("K***o", "9 Jan 2024 | 12:30 PM", 3, 4, 5)
-        )
+    /** A Constants error key or the server's message; null once handled. */
+    val error = MutableLiveData<String?>()
+
+    private var loadJob: Job? = null
+
+    /** Safe to call again: does nothing once loaded, and retries whatever failed. */
+    fun load(restaurantId: Int) {
+        if (topRatings.value != null || loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            try {
+                val loadedSummary = summary.value ?: run {
+                    val response = repository.fetchRestaurantRatingSummary(restaurantId)
+                    val body = response.body()
+                    val data = unwrap(response, body?.success, body?.data, body?.message)
+                        ?: return@launch
+                    summary.value = data
+                    data
+                }
+                if (loadedSummary.total_ratings == 0) {
+                    topRatings.value = emptyList()
+                    return@launch
+                }
+                val response = repository.fetchRestaurantTopRatings(restaurantId)
+                val body = response.body()
+                val data = unwrap(response, body?.success, body?.data, body?.message) ?: return@launch
+                topRatings.value = data.ratings.orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                error.value = Constants.CONNECTION_ISSUE
+            }
+        }
     }
 
-    private fun mockRating(name: String, date: String, taste: Int, portion: Int, variety: Int) =
-        RestaurantTopRatingVO(
-            name, date,
-            listOf(
-                RatingCriteriaVO("Taste", taste),
-                RatingCriteriaVO("Portion size", portion),
-                RatingCriteriaVO("Menu variety", variety)
-            )
-        )
+    /** The payload of a successful call, or null after publishing the error. */
+    private fun <T> unwrap(response: Response<*>, success: Boolean?, data: T?, message: String?): T? {
+        if (response.isSuccessful && success == true && data != null) return data
+        error.value = when (response.code()) {
+            500 -> Constants.SERVER_ISSUE
+            403 -> Constants.DENIED
+            406 -> Constants.ANOTHER_LOGIN
+            else -> message ?: Constants.SERVER_ISSUE
+        }
+        return null
+    }
 }

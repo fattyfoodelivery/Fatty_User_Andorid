@@ -3,21 +3,26 @@ package com.orikino.fatty.domain.view_model
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.orikino.fatty.data.repository.CustomerRatingRepository
 import com.orikino.fatty.domain.model.MyRatingVO
-import com.orikino.fatty.domain.model.RatedPartyVO
-import com.orikino.fatty.domain.model.RatingCriteriaVO
 import com.orikino.fatty.domain.viewstates.MyRatingsViewState
+import com.orikino.fatty.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.util.Calendar
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
-class MyRatingsViewModel @Inject constructor() : ViewModel() {
+class MyRatingsViewModel @Inject constructor(
+    private val repository: CustomerRatingRepository
+) : ViewModel() {
 
-    enum class Filter { ALL, FOOD, PARCEL }
-    enum class Sort { LATEST, HIGHEST_RATED }
+    /** [query] is the `order_type` the API expects. */
+    enum class Filter(val query: String) { ALL("all"), FOOD("food"), PARCEL("parcel") }
+
+    /** [query] is the `sort_by` the API expects. */
+    enum class Sort(val query: String) { LATEST("latest"), HIGHEST_RATED("highest_rated") }
 
     val viewState: MutableLiveData<MyRatingsViewState> = MutableLiveData()
 
@@ -26,100 +31,69 @@ class MyRatingsViewModel @Inject constructor() : ViewModel() {
     var sort: Sort = Sort.LATEST
         private set
 
-    private var allRatings: List<MyRatingVO> = emptyList()
+    private val ratings = mutableListOf<MyRatingVO>()
+    private var currentPage = 0
+    private var hasNextPage = false
+    private var loadJob: Job? = null
 
-    // TODO: replace mock data with a repository call once the ratings API exists.
-    fun fetchMyRatings() {
-        viewModelScope.launch {
-            viewState.value = MyRatingsViewState.OnLoadingMyRatings
-            delay(600) // simulate network latency
-            allRatings = mockRatings()
-            publish()
-        }
+    fun refresh() = load(page = 1)
+
+    fun loadNextPage() {
+        if (!hasNextPage || loadJob?.isActive == true) return
+        load(currentPage + 1)
     }
 
     fun setFilter(newFilter: Filter) {
         if (filter == newFilter) return
         filter = newFilter
-        publish()
+        refresh()
     }
 
     fun setSort(newSort: Sort) {
         if (sort == newSort) return
         sort = newSort
-        publish()
+        refresh()
     }
 
-    private fun publish() {
-        val filtered = allRatings.filter {
-            when (filter) {
-                Filter.ALL -> true
-                Filter.FOOD -> it.order_type == MyRatingVO.TYPE_FOOD
-                Filter.PARCEL -> it.order_type == MyRatingVO.TYPE_PARCEL
+    private fun load(page: Int) {
+        // A newer request (filter/sort change) must not be overwritten by an older one.
+        loadJob?.cancel()
+        if (page == 1) {
+            ratings.clear()
+            hasNextPage = false
+            viewState.value = MyRatingsViewState.OnLoadingMyRatings
+        }
+        loadJob = viewModelScope.launch {
+            try {
+                val response = repository.fetchMyRatings(filter.query, sort.query, page, PAGE_SIZE)
+                val body = response.body()
+                val data = body?.data
+                if (response.isSuccessful && body?.success == true && data != null) {
+                    ratings.addAll(data.orders.orEmpty())
+                    currentPage = page
+                    hasNextPage = data.pagination?.has_next_page == true
+                    viewState.value =
+                        MyRatingsViewState.OnSuccessMyRatings(ratings.toList(), data.total_orders)
+                } else {
+                    viewState.value = MyRatingsViewState.OnFailMyRatings(
+                        when (response.code()) {
+                            500 -> Constants.SERVER_ISSUE
+                            403 -> Constants.DENIED
+                            406 -> Constants.ANOTHER_LOGIN
+                            else -> body?.message ?: Constants.SERVER_ISSUE
+                        }
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                viewState.value = MyRatingsViewState.OnFailMyRatings(Constants.CONNECTION_ISSUE)
             }
         }
-        val sorted = when (sort) {
-            Sort.LATEST -> filtered.sortedByDescending { it.created_at }
-            Sort.HIGHEST_RATED -> filtered.sortedWith(
-                compareByDescending<MyRatingVO> { averageStar(it) }.thenByDescending { it.created_at }
-            )
-        }
-        viewState.value = MyRatingsViewState.OnSuccessMyRatings(sorted)
     }
 
-    private fun averageStar(rating: MyRatingVO): Double {
-        val stars = (rating.restaurant?.criteria.orEmpty() + rating.rider?.criteria.orEmpty()).map { it.star }
-        return if (stars.isEmpty()) 0.0 else stars.average()
+    private companion object {
+        const val PAGE_SIZE = 10
     }
-
-    private fun time(day: Int, hour: Int): Long = Calendar.getInstance().apply {
-        set(2024, Calendar.JANUARY, day, hour, 0, 0)
-    }.timeInMillis
-
-    private fun mockRatings(): List<MyRatingVO> = listOf(
-        MyRatingVO(
-            order_id = 6, order_type = MyRatingVO.TYPE_FOOD, created_at = time(16, 15),
-            restaurant = RatedPartyVO(
-                "The Royals - Pasta & Steak",
-                listOf(
-                    RatingCriteriaVO("Taste", 2),
-                    RatingCriteriaVO("Portion size", 5),
-                    RatingCriteriaVO("Menu variety", 5)
-                )
-            ),
-            rider = RatedPartyVO(
-                "Aung Thu Min",
-                listOf(
-                    RatingCriteriaVO("Delivery Speed", 5),
-                    RatingCriteriaVO("Communication", 3),
-                    RatingCriteriaVO("Cleanliness", 5)
-                )
-            )
-        ),
-        MyRatingVO(
-            order_id = 4, order_type = MyRatingVO.TYPE_PARCEL, created_at = time(15, 11),
-            rider = RatedPartyVO(
-                "Zwe Thiha Soe",
-                listOf(
-                    RatingCriteriaVO("Delivery Speed", 5),
-                    RatingCriteriaVO("Communication", 3),
-                    RatingCriteriaVO("Cleanliness", 5)
-                )
-            )
-        ),
-        MyRatingVO(
-            order_id = 7, order_type = MyRatingVO.TYPE_FOOD, created_at = time(14, 9),
-            restaurant = RatedPartyVO(
-                "Kungfu Noodles",
-                listOf(RatingCriteriaVO("Taste", 5))
-            ),
-            rider = RatedPartyVO(
-                "Aung Thu Min",
-                listOf(
-                    RatingCriteriaVO("Delivery Speed", 5),
-                    RatingCriteriaVO("Cleanliness", 5)
-                )
-            )
-        )
-    )
 }

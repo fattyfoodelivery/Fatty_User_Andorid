@@ -53,6 +53,7 @@ import com.orikino.fatty.utils.LocaleHelper
 import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.SuccessDialog
 import com.orikino.fatty.utils.WarningDialog
+import com.orikino.fatty.utils.helper.bindRatingChip
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
@@ -226,13 +227,7 @@ class RestaurantDetailViewActivity : AppCompatActivity(), AppBarLayout.OnOffsetC
                     isWished = false
                 }
                 wishListedID = restaurant_id
-                if (it.rating != 0.0) {
-                    binding.imageView4.show()
-                    binding.tvRatingCount.text = it.rating.toString()
-                } else {
-                    binding.imageView4.gone()
-                    binding.tvRatingCount.text = resources.getString(R.string.no_review)
-                }
+                bindRatingChip(binding.llReview, binding.imageView4, binding.tvRatingCount, it.rating)
                 favourite()
                 binding.tvTitleRestName.text = it.toDefaultRestaurantName()
                 binding.tvTitleDistance.text =

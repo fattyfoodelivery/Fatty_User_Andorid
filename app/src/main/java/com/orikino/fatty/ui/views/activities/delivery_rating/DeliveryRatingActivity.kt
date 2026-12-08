@@ -8,8 +8,10 @@ import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -19,22 +21,27 @@ import com.orikino.fatty.databinding.ActivityDeliveryRatingBinding
 import com.orikino.fatty.databinding.ItemRateCriterionBinding
 import com.orikino.fatty.databinding.LayoutConfirmCancelDialogBinding
 import com.orikino.fatty.databinding.LayoutRatePartyBinding
-import com.orikino.fatty.domain.model.ActiveOrderVO
-import com.orikino.fatty.domain.model.RatingCriterionDef
+import com.orikino.fatty.domain.model.RatingFormTargetVO
+import com.orikino.fatty.domain.model.RatingFormVO
 import com.orikino.fatty.domain.view_model.RateExperienceViewModel
-import com.orikino.fatty.domain.view_model.TrackOrderViewModel
-import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
+import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
+import com.orikino.fatty.utils.Constants
 import com.orikino.fatty.utils.ImageUrlProvider
+import com.orikino.fatty.utils.LoadingProgressDialog
 import com.orikino.fatty.utils.LocaleHelper
+import com.orikino.fatty.utils.PreferenceUtils
+import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.gone
+import com.orikino.fatty.utils.helper.show
+import com.orikino.fatty.utils.helper.showSnackBar
 import com.squareup.picasso.Picasso
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
  * "Rate Your Experience": the user scores a restaurant (food orders only) and the rider on a few
- * criteria each, 1-5 stars (all start at 5). Submit is currently a mock (see [RateExperienceViewModel.submit]).
+ * criteria each, 1-5 stars (all start at 5).
  */
 @AndroidEntryPoint
 class DeliveryRatingActivity : AppCompatActivity() {
@@ -45,12 +52,10 @@ class DeliveryRatingActivity : AppCompatActivity() {
     lateinit var imageUrlProvider: ImageUrlProvider
 
     private val formViewModel: RateExperienceViewModel by viewModels()
-    private val orderViewModel: TrackOrderViewModel by viewModels()
 
     private var leaveDialog: AlertDialog? = null
     private var orderId = 0
     private var orderType = ORDER_TYPE_FOOD
-    private val includeRestaurant get() = orderType == ORDER_TYPE_FOOD
 
     companion object {
         const val ORDER_ID = "order_id"
@@ -78,50 +83,86 @@ class DeliveryRatingActivity : AppCompatActivity() {
         orderId = intent.getIntExtra(ORDER_ID, 0)
         orderType = intent.getStringExtra(ORDER_TYPE) ?: ORDER_TYPE_FOOD
 
-        setUpParties()
+        // Both cards stay hidden until the form says what can be rated.
+        binding.restaurant.root.gone()
+        binding.rider.root.gone()
         setUpActions()
         observe()
-        orderViewModel.orderDetailWithRating(orderId.toString(), showLoading = false)
+        updateSubmit()
+        if (formViewModel.form.value == null) LoadingProgressDialog.showLoadingProgress(this)
+        formViewModel.loadForm(orderId)
     }
 
-    private fun setUpParties() {
-        if (includeRestaurant) {
-            setUpParty(
-                binding.restaurant, formViewModel.restaurantCriteria,
-                getString(R.string.txt_rating_restaurant), cornerDp = 12
-            )
-        } else {
-            binding.restaurant.root.gone()
+    private fun bindForm(form: RatingFormVO) {
+        val restaurant = form.restaurant?.takeIf { form.can_rate && it.isRatable }
+        val rider = form.rider?.takeIf { form.can_rate && it.isRatable }
+        if (restaurant == null && rider == null) {
+            Toast.makeText(this, R.string.txt_rating_unavailable, Toast.LENGTH_SHORT).show()
+            finish()
+            return
         }
-        setUpParty(
-            binding.rider, formViewModel.riderCriteria,
-            getString(R.string.txt_rider), cornerDp = 28
-        )
+        restaurant?.let {
+            bindTarget(
+                binding.restaurant, it, getString(R.string.txt_rating_restaurant),
+                "/restaurant/", R.drawable.restaurant_default_img, cornerDp = 12
+            )
+        }
+        rider?.let {
+            bindTarget(
+                binding.rider, it, getString(R.string.txt_rider),
+                "/rider/", R.drawable.ic_profile_placeholder, cornerDp = 28
+            )
+        }
+        updateSubmit()
     }
 
-    private fun setUpParty(
+    private fun bindTarget(
         party: LayoutRatePartyBinding,
-        criteria: List<RatingCriterionDef>,
+        target: RatingFormTargetVO,
         caption: String,
+        imageFolder: String,
+        placeholder: Int,
         cornerDp: Int
     ) {
+        party.root.show()
+        party.tvName.text = target.info?.name.orEmpty()
         party.tvCaption.text = caption
         party.cvImage.radius = dp(cornerDp).toFloat()
-        party.ivImage.setImageResource(
-            if (cornerDp == 28) R.drawable.ic_profile_placeholder else R.drawable.restaurant_default_img
-        )
+        val image = target.info?.profile_image
+        if (image.isNullOrBlank()) {
+            party.ivImage.setImageResource(placeholder)
+        } else {
+            Picasso.get().load(imageUrlProvider.get(imageFolder + image))
+                .placeholder(placeholder).error(placeholder).into(party.ivImage)
+        }
+
         party.llCriteria.removeAllViews()
         val inflater = LayoutInflater.from(this)
-        criteria.forEach { criterion ->
+        val language = PreferenceUtils.readLanguage()
+        target.rating_sections.orEmpty().sortedBy { it.sequence_id }.forEach { section ->
             val row = ItemRateCriterionBinding.inflate(inflater, party.llCriteria, false)
-            row.tvLabel.setText(criterion.labelRes)
-            criterion.iconRes?.let {
-                row.ivIcon.setImageResource(it)
-                row.ivIcon.visibility = android.view.View.VISIBLE
+            row.tvLabel.text = section.name?.forLanguage(language).orEmpty()
+            val icon = iconFor(section.code)
+            if (icon != null) {
+                row.ivIcon.setImageResource(icon)
+                row.ivIcon.visibility = View.VISIBLE
+            } else {
+                row.ivIcon.visibility = View.INVISIBLE // keep labels aligned
             }
-            buildStars(row.llStars, criterion.key)
+            buildStars(row.llStars, formViewModel.starKey(target, section))
             party.llCriteria.addView(row.root)
         }
+    }
+
+    /** The app ships an icon per known section code; a new code from the backend shows none. */
+    private fun iconFor(code: String?): Int? = when (code) {
+        "TASTE" -> R.drawable.ic_taste
+        "PORTION_SIZE" -> R.drawable.ic_potion_size
+        "MENU_VARIETY" -> R.drawable.ic_menu_variety
+        "DELIVERY_SPEED" -> R.drawable.ic_delivery_speed
+        "COMMUNICATION" -> R.drawable.ic_communication
+        "CLEANLINESS" -> R.drawable.ic_cleanliness
+        else -> null
     }
 
     // Taps and horizontal drags anywhere on the row of stars set the rating, so the (small)
@@ -167,7 +208,7 @@ class DeliveryRatingActivity : AppCompatActivity() {
     }
 
     private fun updateSubmit() {
-        val enabled = formViewModel.isSubmitting.value != true
+        val enabled = formViewModel.form.value != null && formViewModel.isSubmitting.value != true
         binding.btnSubmit.isEnabled = enabled
         binding.btnSubmit.alpha = if (enabled) 1f else 0.5f
     }
@@ -175,39 +216,45 @@ class DeliveryRatingActivity : AppCompatActivity() {
     private fun setUpActions() {
         binding.ivClose.setOnClickListener { showLeaveDialog() }
         onBackPressedDispatcher.addCallback(this) { showLeaveDialog() }
-        binding.btnSubmit.setOnClickListener { formViewModel.submit() }
+        binding.btnSubmit.setOnClickListener { formViewModel.submit(orderId) }
     }
 
     private fun observe() {
-        formViewModel.isSubmitting.observe(this) { updateSubmit() }
+        formViewModel.isSubmitting.observe(this) { submitting ->
+            // Only ever shows here: hiding on `false` would also close the form's loading spinner.
+            if (submitting == true) LoadingProgressDialog.showLoadingProgress(this)
+            updateSubmit()
+        }
+        formViewModel.submitError.observe(this) { message ->
+            if (message == null) return@observe
+            LoadingProgressDialog.hideLoadingProgress()
+            // Stay on the screen so the stars aren't lost and Submit can be retried.
+            if (!showSessionError(message)) showSnackBar(message)
+            formViewModel.submitError.value = null
+        }
         formViewModel.submitted.observe(this) { done ->
             if (done == true) {
+                LoadingProgressDialog.hideLoadingProgress()
                 startActivity(ReviewSubmittedActivity.getIntent(this, orderId, orderType))
                 finish()
             }
         }
-        orderViewModel.viewStateOrderDetail.observe(this) { state ->
-            if (state is OrderDetailWithRatingViewState.OnSuccessOrderDetailWithRating) {
-                state.data.data?.let { bindOrderInfo(it) }
-            }
+        formViewModel.form.observe(this) {
+            LoadingProgressDialog.hideLoadingProgress()
+            bindForm(it)
         }
-    }
-
-    private fun bindOrderInfo(order: ActiveOrderVO) {
-        if (includeRestaurant) {
-            binding.restaurant.tvName.text = order.restaurant?.restaurant_name.orEmpty()
-            loadImage(binding.restaurant.ivImage, "/restaurant/".plus(order.restaurant?.restaurant_image), R.drawable.restaurant_default_img)
+        formViewModel.loadError.observe(this) {
+            LoadingProgressDialog.hideLoadingProgress()
+            showLoadError(it)
         }
-        binding.rider.tvName.text = order.rider?.rider_user_name.orEmpty()
-        loadImage(binding.rider.ivImage, "/rider/".plus(order.rider?.rider_image), R.drawable.ic_profile_placeholder)
-    }
-
-    private fun loadImage(target: ImageView, path: String, placeholder: Int) {
-        Picasso.get().load(imageUrlProvider.get(path)).placeholder(placeholder).error(placeholder).into(target)
     }
 
     // Asked on both the toolbar close and the system back, since ratings aren't saved until Submit.
     private fun showLeaveDialog() {
+        if (formViewModel.form.value == null) {
+            finish()
+            return
+        }
         if (leaveDialog?.isShowing == true) return
         val dialogBinding = LayoutConfirmCancelDialogBinding.inflate(LayoutInflater.from(this))
         leaveDialog = AlertDialog.Builder(this).setView(dialogBinding.root).create().apply {
@@ -226,7 +273,40 @@ class DeliveryRatingActivity : AppCompatActivity() {
         }
     }
 
+    // Without a form there is nothing to do here, so every load error leaves the screen.
+    private fun showLoadError(message: String) {
+        if (showSessionError(message)) return
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    /** Shows the app's dialog for "another login" / maintenance. False for any other error. */
+    private fun showSessionError(message: String): Boolean {
+        when (message) {
+            Constants.ANOTHER_LOGIN -> WarningDialog.Builder(this,
+                resources.getString(R.string.already_login_title),
+                resources.getString(R.string.already_login_msg),
+                resources.getString(R.string.force_login),
+                callback = {
+                    PreferenceUtils.clearCache()
+                    finish()
+                    startActivity(LoginActivity.getIntent("delivery_rating"))
+                }).show(supportFragmentManager, DeliveryRatingActivity::class.simpleName)
+
+            Constants.DENIED -> WarningDialog.Builder(this,
+                resources.getString(R.string.maintain_title),
+                resources.getString(R.string.maintain_msg),
+                "OK",
+                callback = { finishAffinity() }
+            ).show(supportFragmentManager, DeliveryRatingActivity::class.simpleName)
+
+            else -> return false
+        }
+        return true
+    }
+
     override fun onDestroy() {
+        LoadingProgressDialog.hideLoadingProgress()
         leaveDialog?.dismiss()
         super.onDestroy()
     }

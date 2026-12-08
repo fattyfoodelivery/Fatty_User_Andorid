@@ -70,4 +70,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindDeliverRatingRepository(repo : DeliveryRatingRepositoryImpl) : DeliveryRatingRepository
+
+    @Binds
+    abstract fun bindCustomerRatingRepository(repo : CustomerRatingRepositoryImpl) : CustomerRatingRepository
 }
