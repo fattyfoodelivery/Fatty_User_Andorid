@@ -13,6 +13,7 @@ import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ActivityParcelDetailBinding
 import com.orikino.fatty.domain.model.ActiveOrderVO
 import com.orikino.fatty.domain.model.OrderStatusVO
+import com.orikino.fatty.domain.view_model.OrderRatingViewModel
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.domain.viewstates.TrackParcelViewState
@@ -57,6 +58,7 @@ class ParcelDetailActivity : AppCompatActivity() {
     }
 
     private var hasResumedOnce = false
+    private val ratingViewModel: OrderRatingViewModel by viewModels()
     private var deliveredDialog: android.app.AlertDialog? = null
 
     private val ratingSection by lazy {
@@ -97,6 +99,7 @@ class ParcelDetailActivity : AppCompatActivity() {
         //order_id?.let { viewModel.trackParcelOrder(it) }
         order_id?.let { viewModel.orderDetailWithRating(it) }
         viewModel.viewStateOrderDetail.observe(this) {render(it)}
+        ratingViewModel.form.observe(this) { showRatingSection(ratingSection.bind(it)) }
     }
 
     private fun render(state : OrderDetailWithRatingViewState) {
@@ -342,12 +345,17 @@ class ParcelDetailActivity : AppCompatActivity() {
         val formattedNumber = input.removePrefix("+95").removePrefix("959")
         binding.tvReceiverPhone.text = formattedNumber
     }
-    // The rating section only appears once the parcel has been delivered.
+    // Only a delivered order can have a rating, and only the rating form API knows whether it does.
     private fun bindRatingSection(data: ActiveOrderVO) {
-        val completed = data.order_status?.order_status_id == STATUS_PARCEL_DELIVERED
-        binding.viewRatingDivider.visibility = if (completed) android.view.View.VISIBLE else android.view.View.GONE
-        binding.layoutRating.root.visibility = if (completed) android.view.View.VISIBLE else android.view.View.GONE
-        if (completed) ratingSection.bind(data)
+        val id = order_id?.toIntOrNull()
+        if (id != null && data.order_status?.order_status_id == STATUS_PARCEL_DELIVERED) ratingViewModel.load(id)
+        else showRatingSection(false)
+    }
+
+    private fun showRatingSection(visible: Boolean) {
+        val visibility = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+        binding.viewRatingDivider.visibility = visibility
+        binding.layoutRating.root.visibility = visibility
     }
 
     /**

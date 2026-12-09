@@ -17,6 +17,7 @@ import com.orikino.fatty.databinding.ActivityOrderDetailBinding
 import com.orikino.fatty.domain.model.ActiveOrderVO
 import com.orikino.fatty.domain.model.OrderStatusVO
 import com.orikino.fatty.domain.model.RecommendRestaurantVO
+import com.orikino.fatty.domain.view_model.OrderRatingViewModel
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
@@ -65,6 +66,7 @@ class OrderDetailActivity : AppCompatActivity() {
     }
 
     private var hasResumedOnce = false
+    private val ratingViewModel: OrderRatingViewModel by viewModels()
     private var deliveredDialog: android.app.AlertDialog? = null
 
     private val ratingSection by lazy {
@@ -102,6 +104,7 @@ class OrderDetailActivity : AppCompatActivity() {
         //orderID?.toInt()?.let { viewModel.trackFood(it) }
         orderID?.let { viewModel.orderDetailWithRating(it) }
         viewModel.viewStateOrderDetail.observe(this) { render(it) }
+        ratingViewModel.form.observe(this) { showRatingSection(ratingSection.bind(it)) }
     }
 
     private fun render(state: OrderDetailWithRatingViewState) {
@@ -156,12 +159,17 @@ class OrderDetailActivity : AppCompatActivity() {
         data.order_status?.let { localizeOrderStatus(it) }
     }
 
-    // The rating section only appears once the order has been delivered.
+    // Only a delivered order can have a rating, and only the rating form API knows whether it does.
     private fun bindRatingSection(data: ActiveOrderVO) {
-        val completed = data.order_status?.order_status_id == STATUS_FOOD_DELIVERED
-        binding.viewRatingDivider.visibility = if (completed) View.VISIBLE else View.GONE
-        binding.layoutRating.root.visibility = if (completed) View.VISIBLE else View.GONE
-        if (completed) ratingSection.bind(data)
+        val id = orderID?.toIntOrNull()
+        if (id != null && data.order_status?.order_status_id == STATUS_FOOD_DELIVERED) ratingViewModel.load(id)
+        else showRatingSection(false)
+    }
+
+    private fun showRatingSection(visible: Boolean) {
+        val visibility = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+        binding.viewRatingDivider.visibility = visibility
+        binding.layoutRating.root.visibility = visibility
     }
 
     /**

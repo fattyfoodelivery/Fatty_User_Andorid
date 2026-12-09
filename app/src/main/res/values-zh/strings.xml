@@ -416,7 +416,6 @@
     <string name="txt_not_rated_yet">尚未评分。</string>
     <string name="txt_not_rated_desc">尚未评分，请与我们分享您的体验。</string>
     <string name="txt_rate_now">立即评分</string>
-    <string name="txt_rating_overall">总体</string>
     <string name="txt_rate_experience_title">评价您的体验</string>
     <string name="txt_rate_experience_subtitle">您的反馈将帮助我们提供更好的服务。</string>
     <string name="txt_rating_unavailable">此订单无法评分。</string>

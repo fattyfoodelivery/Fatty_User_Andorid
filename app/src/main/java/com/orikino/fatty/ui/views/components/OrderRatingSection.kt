@@ -4,19 +4,20 @@ import android.view.View
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.LayoutOrderRatingBinding
 import com.orikino.fatty.databinding.LayoutRatingPartyBinding
-import com.orikino.fatty.domain.model.ActiveOrderVO
 import com.orikino.fatty.domain.model.RatingCriteriaVO
-import com.orikino.fatty.domain.model.RatingDetailVO
+import com.orikino.fatty.domain.model.RatingFormTargetVO
+import com.orikino.fatty.domain.model.RatingFormVO
 import com.orikino.fatty.utils.ImageUrlProvider
+import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.helper.bindRatingCriteria
+import com.orikino.fatty.utils.helper.formatUtcTimestamp
 import com.squareup.picasso.Picasso
-import kotlin.math.roundToInt
 
 /**
- * Binds the "Rating" section at the bottom of a completed order, shared by OrderDetailActivity
- * (restaurant + rider) and ParcelDetailActivity (rider only).
+ * Binds the "Rating" section at the bottom of a delivered order, shared by OrderDetailActivity
+ * (restaurant + rider) and ParcelDetailActivity (rider only), from the order's rating form.
  *
- * Shows the given ratings, or a "Not rated yet" card with a Rate Now button when there are none.
+ * Shows the ratings already given, or a "Not rated yet" card with a Rate Now button.
  */
 class OrderRatingSection(
     private val binding: LayoutOrderRatingBinding,
@@ -26,73 +27,73 @@ class OrderRatingSection(
 ) {
     private val context get() = binding.root.context
 
-    fun bind(order: ActiveOrderVO) {
-        // The model defaults reviews to an empty object, so "rated" means a real review id.
-        val restaurantReview = if (includeRestaurant) order.restaurant_review?.takeIf { it.id != 0 } else null
-        val riderReview = order.rider_review?.takeIf { it.id != 0 }
+    /** Returns false when there is nothing to show: not rated, and rating isn't allowed. */
+    fun bind(form: RatingFormVO): Boolean {
+        val restaurant = form.restaurant.takeIf { includeRestaurant }
+        val ratedRestaurant = restaurant?.takeIf { it.is_rated && it.existing_rating != null }
+        val ratedRider = form.rider?.takeIf { it.is_rated && it.existing_rating != null }
 
-        if (restaurantReview == null && riderReview == null) {
+        if (ratedRestaurant == null && ratedRider == null) {
+            val canRate = form.can_rate &&
+                (restaurant?.isRatable == true || form.rider?.isRatable == true)
+            if (!canRate) return false
             binding.llRated.visibility = View.GONE
             binding.llNotRated.visibility = View.VISIBLE
             binding.tvRatingStatus.setText(R.string.txt_not_rated_yet)
             binding.btnRateNow.setOnClickListener { onRateNow() }
-            return
+            return true
         }
 
         binding.llNotRated.visibility = View.GONE
         binding.llRated.visibility = View.VISIBLE
         binding.tvRatingStatus.text =
-            (restaurantReview ?: riderReview)?.review_date.orEmpty()
+            formatUtcTimestamp((ratedRestaurant ?: ratedRider)?.existing_rating?.created_at)
 
         bindParty(
-            binding.restaurant, restaurantReview,
-            name = order.restaurant?.restaurant_name.orEmpty(),
-            caption = context.getString(R.string.txt_rating_restaurant),
-            imagePath = "/restaurant/".plus(order.restaurant?.restaurant_image),
-            placeholder = R.drawable.restaurant_default_img
+            binding.restaurant, ratedRestaurant,
+            context.getString(R.string.txt_rating_restaurant),
+            "/restaurant/", R.drawable.restaurant_default_img
         )
         bindParty(
-            binding.rider, riderReview,
-            name = order.rider?.rider_user_name.orEmpty(),
-            caption = context.getString(R.string.txt_rider),
-            imagePath = "/rider/".plus(order.rider?.rider_image),
-            placeholder = R.drawable.fatty
+            binding.rider, ratedRider,
+            context.getString(R.string.txt_rider),
+            "/rider/", R.drawable.fatty
         )
         binding.divider.visibility =
-            if (restaurantReview != null && riderReview != null) View.VISIBLE else View.GONE
+            if (ratedRestaurant != null && ratedRider != null) View.VISIBLE else View.GONE
+        return true
     }
 
     private fun bindParty(
         party: LayoutRatingPartyBinding,
-        review: RatingDetailVO?,
-        name: String,
+        target: RatingFormTargetVO?,
         caption: String,
-        imagePath: String,
+        imageFolder: String,
         placeholder: Int
     ) {
-        if (review == null) {
+        if (target == null) {
             party.root.visibility = View.GONE
             return
         }
         party.root.visibility = View.VISIBLE
-        party.tvName.text = name
+        party.tvName.text = target.info?.name.orEmpty()
         party.tvCaption.text = caption
-        Picasso.get()
-            .load(imageUrlProvider.get(imagePath))
-            .placeholder(placeholder)
-            .error(placeholder)
-            .into(party.ivImage)
-        bindRatingCriteria(party.llCriteria, criteriaOf(review))
-    }
+        val image = target.info?.profile_image
+        if (image.isNullOrBlank()) {
+            party.ivImage.setImageResource(placeholder)
+        } else {
+            Picasso.get().load(imageUrlProvider.get(imageFolder + image))
+                .placeholder(placeholder).error(placeholder).into(party.ivImage)
+        }
 
-    // Per-criterion scores when the backend provides them; otherwise a single "Overall" row
-    // built from the one star value the current API returns.
-    private fun criteriaOf(review: RatingDetailVO): List<RatingCriteriaVO> =
-        review.criteria?.takeIf { it.isNotEmpty() }
-            ?: listOf(
-                RatingCriteriaVO(
-                    context.getString(R.string.txt_rating_overall),
-                    (review.star ?: 0.0).roundToInt()
-                )
-            )
+        // Same order as on the rating form.
+        val order = target.rating_sections.orEmpty().associate { it.rating_service_id to it.sequence_id }
+        val language = PreferenceUtils.readLanguage()
+        bindRatingCriteria(
+            party.llCriteria,
+            target.existing_rating?.details.orEmpty()
+                .sortedBy { order[it.rating_service_id] ?: Int.MAX_VALUE }
+                .map { RatingCriteriaVO(it.service_name?.forLanguage(language).orEmpty(), it.stars) }
+        )
+    }
 }

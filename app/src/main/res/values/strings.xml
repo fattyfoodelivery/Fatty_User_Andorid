@@ -435,7 +435,6 @@
     <string name="txt_not_rated_yet">Not rated yet.</string>
     <string name="txt_not_rated_desc">Not rated yet. Please share your experience with us.</string>
     <string name="txt_rate_now">Rate Now</string>
-    <string name="txt_rating_overall">Overall</string>
     <string name="txt_rate_experience_title">Rate Your Experience</string>
     <string name="txt_rate_experience_subtitle">Your feedback will help us provide better service.</string>
     <string name="txt_rating_unavailable">This order can\'t be rated.</string>

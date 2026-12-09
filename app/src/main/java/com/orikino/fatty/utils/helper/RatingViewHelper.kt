@@ -11,6 +11,7 @@ import com.orikino.fatty.domain.model.RatingCriteriaVO
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 /** Fills [container] with one row per criterion: its label on the left and `star` filled stars on the right. */
 fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>) {
@@ -51,5 +52,18 @@ fun bindRatingChip(chip: View, star: View, label: TextView, rating: Double) {
     } else {
         star.visibility = View.GONE
         label.setText(R.string.no_review)
+    }
+}
+
+/** The API's UTC "2026-12-08T11:17:28.000000Z" in the phone's time zone, formatted like [formatRatedAt]. */
+fun formatUtcTimestamp(timestamp: String?): String {
+    if (timestamp.isNullOrBlank()) return ""
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        parser.timeZone = TimeZone.getTimeZone("UTC")
+        val parsed = parser.parse(timestamp) // ignores the fraction and "Z" after the seconds
+        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.getDefault()).format(parsed!!)
+    } catch (e: ParseException) {
+        timestamp
     }
 }
