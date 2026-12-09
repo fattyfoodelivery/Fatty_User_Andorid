@@ -22,7 +22,7 @@ import com.orikino.fatty.utils.LocaleHelper
 import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.showSnackBar
-import com.orikino.fatty.utils.helper.toDefaultRestaurantCategoryName
+import com.orikino.fatty.utils.helper.toDefaultCategoryName
 import com.orikino.fatty.utils.helper.toDefaultRestaurantName
 import com.squareup.picasso.Picasso
 import dagger.hilt.android.AndroidEntryPoint
@@ -108,7 +108,7 @@ class ReviewSubmittedActivity : AppCompatActivity() {
     private fun bindRestaurant(data: RecommendRestaurantVO, favorite: Boolean) {
         restaurant = data
         binding.tvRestaurantName.text = data.toDefaultRestaurantName()
-        val category = data.toDefaultRestaurantCategoryName()
+        val category = data.toDefaultCategoryName()
         if (category.isNullOrBlank()) {
             binding.cardCategory.visibility = View.GONE
         } else {

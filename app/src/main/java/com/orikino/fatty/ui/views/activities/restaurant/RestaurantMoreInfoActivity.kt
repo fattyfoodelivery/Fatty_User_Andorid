@@ -295,7 +295,7 @@ class RestaurantMoreInfoActivity : AppCompatActivity(), AppBarLayout.OnOffsetCha
             _binding.tvTitleRestName.text = restaurant.toDefaultRestaurantName()
             _binding.tvTitleDistance.text = restaurant.average_time.toString()
                 .plus("mins ・ ").plus(restaurant.distance).plus("km")
-            bindRatingChip(_binding.llReview, _binding.imageView4, _binding.tvRatingCount, restaurant.rating)
+            bindRatingChip(_binding.llReview, _binding.imageView4, _binding.tvRatingCount, restaurant.average_rating)
             _binding.tvRestaurantName.text = restaurant.toDefaultRestaurantName()
             _binding.tvRestaurantAddress.text = restaurant.restaurant_address_en
             _binding.tvDurationDistance.text = "${restaurant.distance_time.toHourMinuteString()}・${restaurant.distance} km"

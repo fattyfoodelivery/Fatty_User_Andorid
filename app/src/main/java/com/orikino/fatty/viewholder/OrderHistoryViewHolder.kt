@@ -44,18 +44,6 @@ class OrderHistoryViewHolder(
             binding.tvPrice.visibility = View.VISIBLE
             binding.tvPrice.text =
                 "${data.total?.toThousandSeparator()} ${if (data.currency_id == 1) "MMK" else "¥"}"
-            if (data.rider_rating == "") {
-                binding.llReview.gone()
-            } else {
-                binding.llReview.show()
-                binding.tvRiderReviewCount.text = data.rider_rating
-            }
-            if (data.restaurant_rating == "") {
-                binding.llReview.gone()
-            } else {
-                binding.llReview.show()
-                binding.tvRestaurantRatingCount.text = data.restaurant_rating
-            }
             binding.tvFrom.gone()
             binding.tvTo.gone()
             binding.imvRiderAccept.gone()
@@ -154,7 +142,11 @@ class OrderHistoryViewHolder(
                 7 -> {
                     binding.tvOrderActionsStatus.show()
                     binding.tvOrderActionsStatus.text =
-                        ContextCompat.getString(binding.root.context, R.string.txt_view)
+                        ContextCompat.getString(
+                            binding.root.context,
+                            // Delivered but not rated yet: invite the customer to rate. The tap is unchanged.
+                            if (data.restaurant_rating == null && data.rider_rating == null) R.string.txt_rate_now else R.string.txt_view
+                        )
                     binding.tvOrderActionsStatus.setBackgroundResource(R.drawable.bg_success_order)
                     binding.ivOrderStatusIcon.setImageResource(R.drawable.ic_order_success_20dp)
                     binding.tvOrderStatusMsg.text = data.order_status
@@ -273,12 +265,6 @@ class OrderHistoryViewHolder(
             binding.tvTo.show()
             binding.imvRiderAccept.show()
             binding.imvRestaurant.gone()
-            if (data.rider_rating == "") {
-                binding.llReview.gone()
-            } else {
-                binding.llReview.show()
-                binding.tvRiderReviewCount.text = data.rider_rating
-            }
             binding.tvFromAddress.visibility = View.VISIBLE
             binding.tvFromAddress.text = data.from_block
             binding.tvRestName.visibility = View.GONE
@@ -361,7 +347,11 @@ class OrderHistoryViewHolder(
                 15 -> {
                     binding.tvOrderActionsStatus.show()
                     binding.tvOrderActionsStatus.text =
-                        ContextCompat.getString(binding.root.context, R.string.txt_view)
+                        ContextCompat.getString(
+                            binding.root.context,
+                            // Delivered but not rated yet: invite the customer to rate. The tap is unchanged.
+                            if (data.rider_rating == null) R.string.txt_rate_now else R.string.txt_view
+                        )
                     binding.tvOrderActionsStatus.setBackgroundResource(R.drawable.bg_success_order)
                     binding.tvOrderStatusMsg.text = data.order_status
                     binding.ivOrderStatusIcon.setImageResource(R.drawable.ic_order_success_20dp)

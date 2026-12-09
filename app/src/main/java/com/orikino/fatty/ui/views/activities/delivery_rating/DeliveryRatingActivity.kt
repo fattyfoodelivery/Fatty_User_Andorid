@@ -142,9 +142,15 @@ class DeliveryRatingActivity : AppCompatActivity() {
         target.rating_sections.orEmpty().sortedBy { it.sequence_id }.forEach { section ->
             val row = ItemRateCriterionBinding.inflate(inflater, party.llCriteria, false)
             row.tvLabel.text = section.name?.forLanguage(language).orEmpty()
-            val icon = iconFor(section.code)
-            if (icon != null) {
-                row.ivIcon.setImageResource(icon)
+            // The backend's image when it has one, else the icon the app ships for the code.
+            val fallback = iconFor(section.code)
+            if (!section.image.isNullOrBlank()) {
+                row.ivIcon.visibility = View.VISIBLE
+                val request = Picasso.get().load(imageUrlProvider.get("/rating-service/" + section.image))
+                if (fallback != null) request.placeholder(fallback).error(fallback)
+                request.into(row.ivIcon)
+            } else if (fallback != null) {
+                row.ivIcon.setImageResource(fallback)
                 row.ivIcon.visibility = View.VISIBLE
             } else {
                 row.ivIcon.visibility = View.INVISIBLE // keep labels aligned
@@ -154,7 +160,7 @@ class DeliveryRatingActivity : AppCompatActivity() {
         }
     }
 
-    /** The app ships an icon per known section code; a new code from the backend shows none. */
+    /** The app ships an icon per known section code; a new code without an image shows none. */
     private fun iconFor(code: String?): Int? = when (code) {
         "TASTE" -> R.drawable.ic_taste
         "PORTION_SIZE" -> R.drawable.ic_potion_size

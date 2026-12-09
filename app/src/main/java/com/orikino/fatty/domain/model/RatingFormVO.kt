@@ -27,6 +27,8 @@ data class RatingSectionVO(
     var rating_service_id: Int = 0,
     var name: LocalizedNameVO? = null,
     var code: String? = null,
+    /** File name in the `rating-service` image folder; null when the section has no image. */
+    var image: String? = null,
     var sequence_id: Int = 0
 )
 

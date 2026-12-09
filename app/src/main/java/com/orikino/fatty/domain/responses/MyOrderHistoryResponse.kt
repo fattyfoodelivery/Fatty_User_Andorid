@@ -19,13 +19,19 @@ data class MyOrderHistoryResponse(
             val currency_id: Int?,
             val order_time: String?,
             val total: Double?,
-            val rider_rating: String?,
-            val restaurant_rating: String?,
+            /** The rating the customer gave; null until the order is rated. */
+            val rider_rating: Rating?,
+            val restaurant_rating: Rating?,
             val item_count: Int?,
             val from_block : String?,
             val to_block: String?,
             val restaurant_name: String?,
             val restaurant_image: String?,
+        )
+
+        data class Rating(
+            val order_rating_id: String?,
+            val average_rating: Double?
         )
 
         data class Links(

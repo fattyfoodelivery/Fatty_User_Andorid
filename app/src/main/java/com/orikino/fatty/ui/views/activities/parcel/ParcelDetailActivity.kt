@@ -9,12 +9,14 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ActivityParcelDetailBinding
 import com.orikino.fatty.domain.model.ActiveOrderVO
 import com.orikino.fatty.domain.model.OrderStatusVO
 import com.orikino.fatty.domain.view_model.OrderRatingViewModel
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
+import com.orikino.fatty.data.socket.OrderSocketEvent
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.domain.viewstates.TrackParcelViewState
 import com.orikino.fatty.ui.views.activities.auth.login.LoginActivity
@@ -30,6 +32,7 @@ import com.orikino.fatty.utils.LocaleHelper
 import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
+import com.orikino.fatty.utils.helper.OrderStatusIds
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
 import com.orikino.fatty.utils.helper.showSnackBar
@@ -52,9 +55,6 @@ class ParcelDetailActivity : AppCompatActivity() {
     companion object {
         const val ORDER_ID = "order_id"
         const val PARCEL_HISTORY = "parcel_history"
-
-        // order_status_id of a delivered parcel order (the success state in the order history list)
-        private const val STATUS_PARCEL_DELIVERED = 15
     }
 
     private var hasResumedOnce = false
@@ -100,6 +100,11 @@ class ParcelDetailActivity : AppCompatActivity() {
         order_id?.let { viewModel.orderDetailWithRating(it) }
         viewModel.viewStateOrderDetail.observe(this) {render(it)}
         ratingViewModel.form.observe(this) { showRatingSection(ratingSection.bind(it)) }
+        viewModel.socketEvent.observe(this) { event ->
+            if (event == null) return@observe
+            viewModel.socketEvent.value = null
+            onSocketEvent(event)
+        }
     }
 
     private fun render(state : OrderDetailWithRatingViewState) {
@@ -115,7 +120,10 @@ class ParcelDetailActivity : AppCompatActivity() {
     private fun renderOnSuccessOrderDetailWithRating(state: OrderDetailWithRatingViewState.OnSuccessOrderDetailWithRating) {
         LoadingProgressDialog.hideLoadingProgress()
         if (state.data.success == true) {
-           state.data.data?.let { bindCheckParcelInfo(it) }
+           state.data.data?.let {
+               bindCheckParcelInfo(it)
+               updateSocket(it)
+           }
         }
 
     }
@@ -348,7 +356,7 @@ class ParcelDetailActivity : AppCompatActivity() {
     // Only a delivered order can have a rating, and only the rating form API knows whether it does.
     private fun bindRatingSection(data: ActiveOrderVO) {
         val id = order_id?.toIntOrNull()
-        if (id != null && data.order_status?.order_status_id == STATUS_PARCEL_DELIVERED) ratingViewModel.load(id)
+        if (id != null && data.order_status?.order_status_id == OrderStatusIds.PARCEL_DELIVERED) ratingViewModel.load(id)
         else showRatingSection(false)
     }
 
@@ -358,12 +366,43 @@ class ParcelDetailActivity : AppCompatActivity() {
         binding.layoutRating.root.visibility = visibility
     }
 
-    /**
-     * To be called when the socket reports this order as delivered: reloads the detail and
-     * offers to rate. Not wired to the socket yet (backend pending).
-     */
-    fun onOrderDelivered() {
+    // Live updates only while the order is in progress and this screen is visible. A connection
+    // already open when the order completes stays until the screen stops, for `order.rated`.
+    private var isOngoing = false
+
+    private fun updateSocket(data: ActiveOrderVO) {
+        isOngoing = OrderStatusIds.isParcelOngoing(data.order_status?.order_status_id)
+        if (isOngoing && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) listenToOrder()
+    }
+
+    private fun listenToOrder() {
+        order_id?.let { viewModel.listenToOrder(it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (isOngoing) listenToOrder()
+    }
+
+    override fun onStop() {
+        viewModel.stopListeningToOrder()
+        super.onStop()
+    }
+
+    private fun onSocketEvent(event: OrderSocketEvent) {
+        when (event) {
+            OrderSocketEvent.COMPLETED -> onOrderDelivered()
+            OrderSocketEvent.RATED -> reloadOrder()
+        }
+    }
+
+    private fun reloadOrder() {
         order_id?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
+    }
+
+    /** The order was delivered while the screen was open: reload it and offer to rate. */
+    private fun onOrderDelivered() {
+        reloadOrder()
         if (deliveredDialog?.isShowing == true) return
         deliveredDialog = DeliveryCompletedDialog.show(this, isParcel = true) { openRating() }
     }

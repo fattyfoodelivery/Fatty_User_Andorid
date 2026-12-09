@@ -5,10 +5,13 @@ import com.orikino.fatty.utils.helper.ApiRouteConstant
 import retrofit2.Response
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
+import retrofit2.http.Headers
 import retrofit2.http.POST
 
 interface AuthService {
 
+    // Slow in development: wait up to 3 minutes (debug builds only, see LongTimeoutInterceptor).
+    @Headers("X-Read-Timeout-Seconds: 180")
     @POST(ApiRouteConstant.routeRequestOTP)
     @FormUrlEncoded
     suspend fun requestPhoneOTP(
@@ -16,6 +19,8 @@ interface AuthService {
         @Field("token") token : String ?= "1111"
     ) : Response<RequestPhoneOtpResponse>
 
+    // Slow in development: wait up to 3 minutes (debug builds only, see LongTimeoutInterceptor).
+    @Headers("X-Read-Timeout-Seconds: 180")
     @POST(ApiRouteConstant.routeResendRequestOTP)
     @FormUrlEncoded
     suspend fun resendPhoneOTP(

@@ -227,7 +227,7 @@ class RestaurantDetailViewActivity : AppCompatActivity(), AppBarLayout.OnOffsetC
                     isWished = false
                 }
                 wishListedID = restaurant_id
-                bindRatingChip(binding.llReview, binding.imageView4, binding.tvRatingCount, it.rating)
+                bindRatingChip(binding.llReview, binding.imageView4, binding.tvRatingCount, it.average_rating)
                 favourite()
                 binding.tvTitleRestName.text = it.toDefaultRestaurantName()
                 binding.tvTitleDistance.text =

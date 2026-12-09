@@ -4,7 +4,8 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.orikino.fatty.data.repository.TrackOrderRepository
-import com.orikino.fatty.data.socket.OrderRatingSocket
+import com.orikino.fatty.data.socket.OrderSocket
+import com.orikino.fatty.data.socket.OrderSocketEvent
 import com.orikino.fatty.domain.model.FoodMenuByRestaurantVO
 import com.orikino.fatty.domain.viewstates.OrderDetailWithRatingViewState
 import com.orikino.fatty.domain.viewstates.TrackOrderViewState
@@ -21,38 +22,46 @@ import javax.inject.Inject
 @HiltViewModel
 class TrackOrderViewModel @Inject constructor(
     private val repository: TrackOrderRepository,
-    private val orderRatingSocket: OrderRatingSocket
+    private val orderSocket: OrderSocket
 ) : ViewModel() {
 
-    private var ratingSocketOrderId: String? = null
-    private var ratingUpdatesJob: Job? = null
+    private var socketOrderId: String? = null
+    private var socketJob: Job? = null
+    private var completedReported = false
+
+    /** A live event for the order being listened to; set back to null once handled. */
+    val socketEvent = MutableLiveData<OrderSocketEvent?>()
 
     /**
-     * Opens the live rating socket for [orderId] and refetches the order detail (without the
-     * loading state) whenever the backend reports a rating update. Pair with
-     * [stopListeningForRatingUpdates]; calling this twice for the same order is a no-op.
+     * Opens the live socket for an order still in progress. Pair with [stopListeningToOrder];
+     * calling this again for the same order is a no-op.
      */
-    fun listenForRatingUpdates(orderId: String) {
-        if (ratingSocketOrderId == orderId) return
-        stopListeningForRatingUpdates()
-        ratingSocketOrderId = orderId
-        orderRatingSocket.connect(orderId)
-        ratingUpdatesJob = viewModelScope.launch {
-            orderRatingSocket.observeRatingUpdates(orderId).collect {
-                orderDetailWithRating(orderId, showLoading = false)
+    fun listenToOrder(orderId: String) {
+        if (socketOrderId == orderId) return
+        stopListeningToOrder()
+        socketOrderId = orderId
+        orderSocket.connect(orderId)
+        socketJob = viewModelScope.launch {
+            orderSocket.events(orderId).collect { event ->
+                // The server may repeat the state on reconnect: report completion only once.
+                if (event == OrderSocketEvent.COMPLETED) {
+                    if (completedReported) return@collect
+                    completedReported = true
+                }
+                socketEvent.value = event
             }
         }
     }
 
-    fun stopListeningForRatingUpdates() {
-        ratingUpdatesJob?.cancel()
-        ratingUpdatesJob = null
-        ratingSocketOrderId?.let { orderRatingSocket.disconnect(it) }
-        ratingSocketOrderId = null
+    fun stopListeningToOrder() {
+        socketJob?.cancel()
+        socketJob = null
+        socketOrderId?.let { orderSocket.disconnect(it) }
+        socketOrderId = null
     }
 
     override fun onCleared() {
-        stopListeningForRatingUpdates()
+        stopListeningToOrder()
         super.onCleared()
     }
 

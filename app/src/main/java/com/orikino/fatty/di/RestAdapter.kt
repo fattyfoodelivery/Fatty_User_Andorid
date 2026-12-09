@@ -3,6 +3,7 @@ package com.orikino.fatty.di
 import android.content.Context
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.orikino.fatty.data.interceptors.InternetConnectivityInterceptor
+import com.orikino.fatty.data.interceptors.LongTimeoutInterceptor
 import com.orikino.fatty.utils.helper.AuthTokenInterceptor
 import com.squareup.moshi.Moshi
 import okhttp3.OkHttpClient
@@ -30,6 +31,7 @@ fun createOkHttpClient(
     val httpLoggingInterceptor = HttpLoggingInterceptor()
     httpLoggingInterceptor.level = HttpLoggingInterceptor.Level.BODY
     builder.networkInterceptors().add(httpLoggingInterceptor)
+    builder.addInterceptor(LongTimeoutInterceptor())
     builder.addInterceptor(AuthTokenInterceptor())
     builder.addInterceptor(InternetConnectivityInterceptor(context))
    // builder.addInterceptor(chuckerInterceptor)

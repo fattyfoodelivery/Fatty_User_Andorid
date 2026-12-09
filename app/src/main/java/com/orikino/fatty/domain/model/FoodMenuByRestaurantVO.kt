@@ -63,6 +63,9 @@ data class FoodMenuByRestaurantVO(
     var additional_delivery_fee : Int = 0,
     @SerializedName("rating")
     var rating : Double = 0.0,
+    /** The restaurant's current average from its ratings; this is what the rating chip shows. */
+    @SerializedName("average_rating")
+    var average_rating : Double = 0.0,
     @SerializedName("distance")
     var distance : Double = 0.0,
     @SerializedName("distance_time")
