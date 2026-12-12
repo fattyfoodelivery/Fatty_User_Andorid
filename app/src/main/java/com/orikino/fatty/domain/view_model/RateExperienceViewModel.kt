@@ -66,8 +66,16 @@ class RateExperienceViewModel @Inject constructor(
         }
     }
 
-    /** Every section starts at the maximum; the user lowers what they want to. */
-    fun starsOf(key: String): Int = stars[key] ?: MAX_STARS
+    /** Every section starts unrated (0 stars); the user must pick 1-5 for each. */
+    fun starsOf(key: String): Int = stars[key] ?: 0
+
+    /** True when any section shown on the form still has no stars. */
+    fun hasUnrated(form: RatingFormVO): Boolean =
+        listOfNotNull(form.restaurant, form.rider)
+            .filter { form.can_rate && it.isRatable }
+            .any { target ->
+                target.rating_sections.orEmpty().any { starsOf(starKey(target, it)) == 0 }
+            }
 
     fun setStars(key: String, value: Int) {
         stars[key] = value

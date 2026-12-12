@@ -32,8 +32,8 @@ android {
         applicationId = "com.orikino.fatty"
         minSdk = 24
         targetSdk = 36
-        versionCode = 38
-        versionName = "4.1.2"
+        versionCode = 39
+        versionName = "4.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

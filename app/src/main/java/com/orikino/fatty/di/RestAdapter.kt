@@ -34,6 +34,6 @@ fun createOkHttpClient(
     builder.addInterceptor(LongTimeoutInterceptor())
     builder.addInterceptor(AuthTokenInterceptor())
     builder.addInterceptor(InternetConnectivityInterceptor(context))
-   // builder.addInterceptor(chuckerInterceptor)
+    builder.addInterceptor(chuckerInterceptor)
     return builder.build()
 }

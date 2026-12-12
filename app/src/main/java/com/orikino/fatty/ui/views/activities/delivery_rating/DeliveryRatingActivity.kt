@@ -41,7 +41,7 @@ import javax.inject.Inject
 
 /**
  * "Rate Your Experience": the user scores a restaurant (food orders only) and the rider on a few
- * criteria each, 1-5 stars (all start at 5).
+ * criteria each, 1-5 stars (all start empty; Submit waits until every one is rated).
  */
 @AndroidEntryPoint
 class DeliveryRatingActivity : AppCompatActivity() {
@@ -176,12 +176,12 @@ class DeliveryRatingActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     private fun buildStars(container: LinearLayout, key: String) {
         container.removeAllViews()
-        val iconSize = dp(28)
-        val pad = dp(2)
+        // The row is half the screen wide: five equal cells, each star centered in its cell, so
+        // the touch position below lines up with the star under the finger.
         repeat(RateExperienceViewModel.MAX_STARS) {
             container.addView(ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(iconSize + pad * 2, dp(44))
-                setPadding(pad, dp(8), pad, dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
+                setPadding(dp(2), dp(8), dp(2), dp(8))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             })
         }
@@ -192,6 +192,7 @@ class DeliveryRatingActivity : AppCompatActivity() {
                     val value = ((event.x / view.width) * RateExperienceViewModel.MAX_STARS).toInt() + 1
                     formViewModel.setStars(key, value.coerceIn(1, RateExperienceViewModel.MAX_STARS))
                     renderStars(container, key)
+                    updateSubmit()
                     true
                 }
                 MotionEvent.ACTION_UP -> {
@@ -214,7 +215,9 @@ class DeliveryRatingActivity : AppCompatActivity() {
     }
 
     private fun updateSubmit() {
-        val enabled = formViewModel.form.value != null && formViewModel.isSubmitting.value != true
+        val form = formViewModel.form.value
+        // Submit stays off until every item has stars.
+        val enabled = form != null && !formViewModel.hasUnrated(form) && formViewModel.isSubmitting.value != true
         binding.btnSubmit.isEnabled = enabled
         binding.btnSubmit.alpha = if (enabled) 1f else 0.5f
     }
