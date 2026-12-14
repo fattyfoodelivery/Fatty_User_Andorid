@@ -439,7 +439,7 @@
     <string name="txt_no_restaurant_ratings_yet">这家餐厅暂无评分。</string>
     <string name="txt_rating_all">全部</string>
     <string name="txt_rating_food">餐饮</string>
-    <string name="txt_rating_orders_count">订单 · %1$d</string>
+    <string name="txt_rating_orders_count">订单 · %1$s</string>
     <string name="txt_sort_latest">最新</string>
     <string name="txt_sort_highest_rated">评分最高</string>
     <string name="txt_rating_restaurant">餐厅</string>

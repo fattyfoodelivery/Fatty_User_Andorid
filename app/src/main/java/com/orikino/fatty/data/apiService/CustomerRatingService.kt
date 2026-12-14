@@ -10,6 +10,7 @@ import com.orikino.fatty.utils.helper.ApiRouteConstant
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -49,4 +50,8 @@ interface CustomerRatingService {
         /** Empty means every star value. */
         @Query("stars") stars: String
     ): Response<RestaurantRatingsResponse>
+
+    /** The customer chose not to rate this order, so it stops being offered. */
+    @PATCH(ApiRouteConstant.routeSkipRating)
+    suspend fun skipRating(@Path("order_id") orderId: Int): Response<RatingSubmitResponse>
 }

@@ -15,6 +15,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.orikino.fatty.ui.views.activities.delivery_rating.DeliveryRatingActivity
 import com.orikino.fatty.R
 import com.orikino.fatty.adapters.OrderHistoryAdapter
 import com.orikino.fatty.app.FattyApp
@@ -283,7 +284,10 @@ class OrderFragment : Fragment() , EmptyViewPodDelegate{
             } else {
                 hideEmptyView()
                 state.data.data?.data?.let {
-                    orderHistoryAdapter?.submitList(it)
+                    // The rating switches apply to every order; put them on each one so the
+                    // rows redraw when a switch changes.
+                    val setting = state.data.data?.setting
+                    orderHistoryAdapter?.submitList(it.map { order -> order.copy(setting = setting) })
                 }
                 orderBinding?.rvOrder?.post {
                     Handler(Looper.getMainLooper()).postDelayed({
@@ -345,6 +349,8 @@ class OrderFragment : Fragment() , EmptyViewPodDelegate{
         orderHistoryAdapter = OrderHistoryAdapter(FattyApp.getInstance(), imageUrlProvider = imageUrlProvider ) { data ,str , pos ->
             when(str) {
                 "cancel" -> itemActionCancelClick(data)
+                // "Rate Now" goes straight to the rating form; tapping the card still opens the order.
+                "rate_now" -> openRating(data)
                 "track" -> itemActionTrackClick(data)
                 "track_food_finish" -> data.order_id?.let { trackFoodFinishDetail(it) }//data.let { itemRootClick(it) }
                 "view_rating" -> data.order_id?.let { fetchRatingReview(it) }
@@ -355,6 +361,11 @@ class OrderFragment : Fragment() , EmptyViewPodDelegate{
             }
         }
         orderBinding?.rvOrder?.adapter = orderHistoryAdapter
+    }
+
+    private fun openRating(data: MyOrderHistoryResponse.Data.Data) {
+        val orderId = data.order_id ?: return
+        startActivity(DeliveryRatingActivity.getIntent(requireContext(), orderId, data.order_type))
     }
 
     private fun trackFoodFinishDetail(orderId: Int) {

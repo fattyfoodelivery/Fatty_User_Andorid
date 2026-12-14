@@ -177,13 +177,20 @@ class MyRatingsActivity : AppCompatActivity() {
                 // Don't leave the previous filter's orders on screen while loading.
                 ratingsAdapter.setNewData(mutableListOf())
                 binding.emptyView.root.gone()
-                binding.rlCountSort.show()
-                binding.tvOrderCount.text = ""
+                // Show the count and sort row during loading only for a tab known to have orders,
+                // so it doesn't flash on an empty one.
+                val total = viewModel.knownTotal
+                if (total > 0) {
+                    binding.tvOrderCount.text = getString(R.string.txt_rating_orders_count, total.toString())
+                    binding.rlCountSort.show()
+                } else {
+                    binding.rlCountSort.gone()
+                }
                 binding.swipeRefresh.isRefreshing = true
             }
             is MyRatingsViewState.OnSuccessMyRatings -> {
                 binding.swipeRefresh.isRefreshing = false
-                binding.tvOrderCount.text = getString(R.string.txt_rating_orders_count, state.totalOrders)
+                binding.tvOrderCount.text = getString(R.string.txt_rating_orders_count, state.totalOrders.toString())
                 ratingsAdapter.setNewData(state.data.toMutableList())
                 if (state.data.isEmpty()) showEmptyState() else hideEmptyState()
             }

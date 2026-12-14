@@ -7,6 +7,8 @@ data class MyOrderHistoryResponse(
 ) {
     data class Data(
         val `data`: MutableList<Data> ?= mutableListOf(),
+        /** Whether rating is switched on, for the whole list. */
+        val setting: Setting? = null,
         val links: Links ? = null,
         val meta: Meta ?= null
     ) {
@@ -22,11 +24,20 @@ data class MyOrderHistoryResponse(
             /** The rating the customer gave; null until the order is rated. */
             val rider_rating: Rating?,
             val restaurant_rating: Rating?,
+            /** 1 when the customer skipped rating this order, so it is no longer offered. */
+            val is_rating_skipped: Int?,
+            /** Not sent per order: copied from the response's `setting` before display. */
+            val setting: Setting? = null,
             val item_count: Int?,
             val from_block : String?,
             val to_block: String?,
             val restaurant_name: String?,
             val restaurant_image: String?,
+        )
+
+        data class Setting(
+            val is_rider_rating_enabled: Boolean? = false,
+            val is_restaurant_rating_enabled: Boolean? = false
         )
 
         data class Rating(

@@ -290,8 +290,8 @@ class TrackParcelOrderMapBoxActivity : AppCompatActivity()/* , OnMapReadyCallbac
             callToRider(data.rider?.rider_user_phone ?: "")
             track_parcel_order_bottom_sheet.rider.show()
             track_parcel_order_bottom_sheet.imvRiderPhoto.load(imageUrlProvider.get(("/rider/").plus(data.rider?.rider_image))) {
-                error(R.drawable.fatty_rounded)
-                placeholder(R.drawable.fatty_rounded)
+                error(R.drawable.fatty)
+                placeholder(R.drawable.fatty)
             }
             track_parcel_order_bottom_sheet.tvRiderName.text = data.rider?.rider_user_name
             viewModel.rider_latlng =

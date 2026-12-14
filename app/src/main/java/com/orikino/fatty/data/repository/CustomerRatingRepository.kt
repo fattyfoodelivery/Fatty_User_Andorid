@@ -16,4 +16,5 @@ interface CustomerRatingRepository {
 
     /** The restaurant's highest ratings (first page only). */
     suspend fun fetchRestaurantTopRatings(restaurantId: Int): Response<RestaurantRatingsResponse>
+    suspend fun skipRating(orderId: Int): Response<RatingSubmitResponse>
 }

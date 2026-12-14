@@ -50,12 +50,15 @@
                         tools:text="Order ID : 6" />
                 </LinearLayout>
 
+                <!-- Starts after the order tag so a long date wraps instead of overlapping it. -->
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:gravity="center_vertical"
+                    android:layout_marginStart="8dp"
+                    android:layout_toEndOf="@id/ll_order_bg"
+                    android:gravity="center_vertical|end"
                     android:orientation="horizontal"
                     android:paddingEnd="16dp"
                     tools:ignore="RtlSymmetry">

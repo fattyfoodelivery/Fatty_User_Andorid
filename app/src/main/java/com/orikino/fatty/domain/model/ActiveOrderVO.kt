@@ -43,6 +43,8 @@ data class ActiveOrderVO(
     var is_review_status : Int = 0,
     /** Whether the order's restaurant is a favorite. Sent by the order detail API. */
     var in_wish_list : Boolean = false,
+    /** 0 while the customer has not skipped rating this order; null if the API didn't say. */
+    var is_rating_skipped : Int? = null,
     @SerializedName("payment_method")
     var payment_method : PaymentMethodVO? = PaymentMethodVO(),
     @SerializedName("order_status")

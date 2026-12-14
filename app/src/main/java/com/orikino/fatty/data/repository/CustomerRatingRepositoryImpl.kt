@@ -37,4 +37,7 @@ class CustomerRatingRepositoryImpl @Inject constructor(
     ): Response<RestaurantRatingsResponse> = service.fetchRestaurantRatings(
         restaurantId, sortBy = "highest_rated", page = 1, pageSize = 10, stars = ""
     )
+
+    override suspend fun skipRating(orderId: Int): Response<RatingSubmitResponse> =
+        service.skipRating(orderId)
 }

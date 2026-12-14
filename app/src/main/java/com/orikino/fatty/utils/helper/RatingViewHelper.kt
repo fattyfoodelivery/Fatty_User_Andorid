@@ -37,7 +37,7 @@ fun formatRatedAt(ratedAt: String?): String {
     if (ratedAt.isNullOrBlank()) return ""
     return try {
         val parsed = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(ratedAt)
-        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.getDefault()).format(parsed!!)
+        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.US).format(parsed!!)
     } catch (e: ParseException) {
         ratedAt
     }
@@ -62,7 +62,7 @@ fun formatUtcTimestamp(timestamp: String?): String {
         val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
         parser.timeZone = TimeZone.getTimeZone("UTC")
         val parsed = parser.parse(timestamp) // ignores the fraction and "Z" after the seconds
-        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.getDefault()).format(parsed!!)
+        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.US).format(parsed!!)
     } catch (e: ParseException) {
         timestamp
     }

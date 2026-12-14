@@ -8,9 +8,11 @@
 
     <TextView
         android:id="@+id/tv_criteria"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
+        android:layout_marginEnd="8dp"
+        android:layout_toStartOf="@+id/ll_stars"
         android:fontFamily="@font/fatty_regular"
         android:textColor="@color/text_primary_01"
         android:textSize="14sp"

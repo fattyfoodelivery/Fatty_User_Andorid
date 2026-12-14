@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.orikino.fatty.data.repository.CustomerRatingRepository
 import com.orikino.fatty.domain.model.RatingFormVO
+import com.orikino.fatty.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -22,6 +25,31 @@ class OrderRatingViewModel @Inject constructor(
 
     val form = MutableLiveData<RatingFormVO>()
     private var loadJob: Job? = null
+
+    /** Set as soon as the customer skips, so a reload can't bring the dialog back. */
+    var skipped = false
+        private set
+
+    /** Message when the skip could not be saved; null once handled. */
+    val skipError = MutableLiveData<String?>()
+
+    fun skip(orderId: Int) {
+        skipped = true
+        viewModelScope.launch {
+            // Leaving the screen right after tapping must not cancel the request.
+            withContext(NonCancellable) {
+                try {
+                    val response = repository.skipRating(orderId)
+                    if (!response.isSuccessful || response.body()?.success != true) {
+                        skipError.value = response.body()?.message ?: Constants.SERVER_ISSUE
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    skipError.value = Constants.CONNECTION_ISSUE
+                }
+            }
+        }
+    }
 
     /**
      * Fetches again on every call, so a just-submitted rating appears. A failure keeps whatever is

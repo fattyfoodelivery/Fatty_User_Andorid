@@ -267,8 +267,8 @@ class TrackOrderMapBoxActivity : AppCompatActivity()/*, OnMapReadyCallback*/ {
             callToRider(data.rider?.rider_user_phone ?: "")
 
             tBind.imvRiderPhoto.load(imageUrlProvider.get(("/rider/").plus(data.rider?.rider_image))) {
-                error(R.drawable.fatty_rounded)
-                placeholder(R.drawable.fatty_rounded)
+                error(R.drawable.fatty)
+                placeholder(R.drawable.fatty)
             }
 
             tBind.tvRiderName.text = data.rider?.rider_user_name

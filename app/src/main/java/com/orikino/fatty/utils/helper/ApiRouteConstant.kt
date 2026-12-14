@@ -12,6 +12,7 @@ object ApiRouteConstant {
     const val routeSubmitRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/orders/{order_id}/ratings"
     const val routeRestaurantRatingSummary = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/restaurants/{restaurant_id}/rating_summary"
     const val routeRestaurantRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/restaurants/{restaurant_id}/ratings"
+    const val routeSkipRating = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/orders/{order_id}/skip_rating"
     const val routeMyRatings = NEWPNS + "api/v1/fatty/202221/lashio/main/admin/customers/me/ratings"
     const val routeHome = NEWPNS + "api/v2/fatty/customer/home_page"
 

@@ -438,7 +438,7 @@
     <string name="txt_no_restaurant_ratings_yet">ဤစားသောက်ဆိုင်အတွက် အဆင့်သတ်မှတ်ချက် မရှိသေးပါ။</string>
     <string name="txt_rating_all">အားလုံး</string>
     <string name="txt_rating_food">အစားအစာ</string>
-    <string name="txt_rating_orders_count">အော်ဒါ · %1$d</string>
+    <string name="txt_rating_orders_count">အော်ဒါ · %1$s</string>
     <string name="txt_sort_latest">နောက်ဆုံး</string>
     <string name="txt_sort_highest_rated">အဆင့်အမြင့်ဆုံး</string>
     <string name="txt_rating_restaurant">စားသောက်ဆိုင်</string>

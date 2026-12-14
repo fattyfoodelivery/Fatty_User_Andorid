@@ -58,6 +58,9 @@ class DeliveryRatingActivity : AppCompatActivity() {
     private var orderType = ORDER_TYPE_FOOD
 
     companion object {
+        /** Set to true to show the image beside each rating item again. */
+        private const val SHOW_SECTION_ICONS = false
+
         const val ORDER_ID = "order_id"
         const val ORDER_TYPE = "order_type"
         const val ORDER_TYPE_FOOD = "food"
@@ -110,7 +113,7 @@ class DeliveryRatingActivity : AppCompatActivity() {
         rider?.let {
             bindTarget(
                 binding.rider, it, getString(R.string.txt_rider),
-                "/rider/", R.drawable.ic_profile_placeholder, cornerDp = 28
+                "/rider/", R.drawable.fatty, cornerDp = 28
             )
         }
         updateSubmit()
@@ -142,18 +145,21 @@ class DeliveryRatingActivity : AppCompatActivity() {
         target.rating_sections.orEmpty().sortedBy { it.sequence_id }.forEach { section ->
             val row = ItemRateCriterionBinding.inflate(inflater, party.llCriteria, false)
             row.tvLabel.text = section.name?.forLanguage(language).orEmpty()
-            // The backend's image when it has one, else the icon the app ships for the code.
-            val fallback = iconFor(section.code)
-            if (!section.image.isNullOrBlank()) {
-                row.ivIcon.visibility = View.VISIBLE
-                val request = Picasso.get().load(imageUrlProvider.get("/rating-service/" + section.image))
-                if (fallback != null) request.placeholder(fallback).error(fallback)
-                request.into(row.ivIcon)
-            } else if (fallback != null) {
-                row.ivIcon.setImageResource(fallback)
-                row.ivIcon.visibility = View.VISIBLE
-            } else {
-                row.ivIcon.visibility = View.INVISIBLE // keep labels aligned
+            // Icons are hidden for now; the row's ImageView stays "gone" (its XML default).
+            if (SHOW_SECTION_ICONS) {
+                // The backend's image when it has one, else the icon the app ships for the code.
+                val fallback = iconFor(section.code)
+                if (!section.image.isNullOrBlank()) {
+                    row.ivIcon.visibility = View.VISIBLE
+                    val request = Picasso.get().load(imageUrlProvider.get("/rating-service/" + section.image))
+                    if (fallback != null) request.placeholder(fallback).error(fallback)
+                    request.into(row.ivIcon)
+                } else if (fallback != null) {
+                    row.ivIcon.setImageResource(fallback)
+                    row.ivIcon.visibility = View.VISIBLE
+                } else {
+                    row.ivIcon.visibility = View.INVISIBLE // keep labels aligned
+                }
             }
             buildStars(row.llStars, formViewModel.starKey(target, section))
             party.llCriteria.addView(row.root)

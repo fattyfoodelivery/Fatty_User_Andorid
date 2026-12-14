@@ -375,7 +375,7 @@
                             android:id="@+id/imv_rider_photo"
                             android:layout_width="60dp"
                             android:layout_height="60dp"
-                            android:src="@drawable/ic_account_unselect"
+                            android:src="@drawable/fatty"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />

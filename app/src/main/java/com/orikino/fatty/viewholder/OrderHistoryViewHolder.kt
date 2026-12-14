@@ -140,12 +140,15 @@ class OrderHistoryViewHolder(
                 }
 
                 7 -> {
+                    // Delivered, not rated and not skipped: offer to rate.
+                    val showRateNow = data.restaurant_rating == null && data.rider_rating == null && data.is_rating_skipped != 1 &&
+                        // Food rates both, so both have to be switched on.
+                        data.setting?.is_rider_rating_enabled == true && data.setting.is_restaurant_rating_enabled == true
                     binding.tvOrderActionsStatus.show()
                     binding.tvOrderActionsStatus.text =
                         ContextCompat.getString(
                             binding.root.context,
-                            // Delivered but not rated yet: invite the customer to rate. The tap is unchanged.
-                            if (data.restaurant_rating == null && data.rider_rating == null) R.string.txt_rate_now else R.string.txt_view
+                            if (showRateNow) R.string.txt_rate_now else R.string.txt_view
                         )
                     binding.tvOrderActionsStatus.setBackgroundResource(R.drawable.bg_success_order)
                     binding.ivOrderStatusIcon.setImageResource(R.drawable.ic_order_success_20dp)
@@ -156,7 +159,7 @@ class OrderHistoryViewHolder(
                             R.color.textPrimary02
                         )
                     )
-                    actions = "view"
+                    actions = if (showRateNow) "rate_now" else "view"
                 }
 
                 8 -> {
@@ -345,12 +348,14 @@ class OrderHistoryViewHolder(
                 }
 
                 15 -> {
+                    // Delivered, not rated and not skipped: offer to rate.
+                    val showRateNow = data.rider_rating == null && data.is_rating_skipped != 1 &&
+                        data.setting?.is_rider_rating_enabled == true
                     binding.tvOrderActionsStatus.show()
                     binding.tvOrderActionsStatus.text =
                         ContextCompat.getString(
                             binding.root.context,
-                            // Delivered but not rated yet: invite the customer to rate. The tap is unchanged.
-                            if (data.rider_rating == null) R.string.txt_rate_now else R.string.txt_view
+                            if (showRateNow) R.string.txt_rate_now else R.string.txt_view
                         )
                     binding.tvOrderActionsStatus.setBackgroundResource(R.drawable.bg_success_order)
                     binding.tvOrderStatusMsg.text = data.order_status
@@ -361,7 +366,7 @@ class OrderHistoryViewHolder(
                             R.color.textPrimary02
                         )
                     )
-                    actions = "track"
+                    actions = if (showRateNow) "rate_now" else "track"
                 }
 
                 16 -> {

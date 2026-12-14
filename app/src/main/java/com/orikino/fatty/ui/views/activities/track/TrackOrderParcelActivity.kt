@@ -386,8 +386,8 @@ class TrackOrderParcelActivity : AppCompatActivity() {
     private fun setUpBindRiderInfo(data: ActiveOrderVO) {
         _binding.tvRiderName.text = data.rider?.rider_user_name
         _binding.imvRider.load(imageUrlProvider.get(("/rider/").plus(data.rider?.rider_image))) {
-            error(R.drawable.fatty_rounded)
-            placeholder(R.drawable.fatty_rounded)
+            error(R.drawable.fatty)
+            placeholder(R.drawable.fatty)
         }
 
     }

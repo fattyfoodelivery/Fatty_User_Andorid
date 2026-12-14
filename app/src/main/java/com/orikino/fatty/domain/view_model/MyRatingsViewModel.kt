@@ -32,6 +32,10 @@ class MyRatingsViewModel @Inject constructor(
         private set
 
     private val ratings = mutableListOf<MyRatingVO>()
+    private val knownTotals = mutableMapOf<Filter, Int>()
+
+    /** Orders under the selected tab when it was last loaded; 0 if empty or never loaded. */
+    val knownTotal: Int get() = knownTotals[filter] ?: 0
     private var currentPage = 0
     private var hasNextPage = false
     private var loadJob: Job? = null
@@ -70,6 +74,7 @@ class MyRatingsViewModel @Inject constructor(
                 val data = body?.data
                 if (response.isSuccessful && body?.success == true && data != null) {
                     ratings.addAll(data.orders.orEmpty())
+                    knownTotals[filter] = if (ratings.isEmpty()) 0 else data.total_orders
                     currentPage = page
                     hasNextPage = data.pagination?.has_next_page == true
                     viewState.value =

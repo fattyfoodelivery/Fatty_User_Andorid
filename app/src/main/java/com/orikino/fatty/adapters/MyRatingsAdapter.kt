@@ -70,7 +70,7 @@ class MyRatingsViewHolder(
             binding.rider, rider,
             context.getString(R.string.txt_rider),
             "/rider/",
-            R.drawable.ic_profile_placeholder
+            R.drawable.fatty
         )
         binding.divider.visibility =
             if (restaurant != null && rider != null) View.VISIBLE else View.GONE

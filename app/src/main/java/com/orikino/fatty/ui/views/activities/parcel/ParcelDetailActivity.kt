@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import com.orikino.fatty.R
 import com.orikino.fatty.databinding.ActivityParcelDetailBinding
 import com.orikino.fatty.domain.model.ActiveOrderVO
+import com.orikino.fatty.domain.model.RatingFormVO
 import com.orikino.fatty.domain.model.OrderStatusVO
 import com.orikino.fatty.domain.view_model.OrderRatingViewModel
 import com.orikino.fatty.domain.view_model.TrackOrderViewModel
@@ -99,7 +100,15 @@ class ParcelDetailActivity : AppCompatActivity() {
         //order_id?.let { viewModel.trackParcelOrder(it) }
         order_id?.let { viewModel.orderDetailWithRating(it) }
         viewModel.viewStateOrderDetail.observe(this) {render(it)}
-        ratingViewModel.form.observe(this) { showRatingSection(ratingSection.bind(it)) }
+        ratingViewModel.form.observe(this) {
+            showRatingSection(ratingSection.bind(it))
+            offerRating(it)
+        }
+        ratingViewModel.skipError.observe(this) { message ->
+            if (message == null) return@observe
+            showSnackBar(message)
+            ratingViewModel.skipError.value = null
+        }
         viewModel.socketEvent.observe(this) { event ->
             if (event == null) return@observe
             viewModel.socketEvent.value = null
@@ -355,9 +364,28 @@ class ParcelDetailActivity : AppCompatActivity() {
     }
     // Only a delivered order can have a rating, and only the rating form API knows whether it does.
     private fun bindRatingSection(data: ActiveOrderVO) {
+        isRatingSkipped = data.is_rating_skipped
         val id = order_id?.toIntOrNull()
         if (id != null && data.order_status?.order_status_id == OrderStatusIds.PARCEL_DELIVERED) ratingViewModel.load(id)
         else showRatingSection(false)
+    }
+
+    private var isRatingSkipped: Int? = null
+
+    // Ask once the order is delivered, can still be rated and was never skipped. The dialog stays
+    // until Later (which skips it for good) or Rate Now.
+    private fun offerRating(form: RatingFormVO) {
+        if (!form.can_rate) {
+            deliveredDialog?.dismiss()
+            return
+        }
+        if (isRatingSkipped != 0 || ratingViewModel.skipped || deliveredDialog?.isShowing == true) return
+        deliveredDialog = DeliveryCompletedDialog.show(
+            this,
+            isParcel = true,
+            onLater = { order_id?.toIntOrNull()?.let { ratingViewModel.skip(it) } },
+            onRateNow = { openRating() }
+        )
     }
 
     private fun showRatingSection(visible: Boolean) {
@@ -391,20 +419,13 @@ class ParcelDetailActivity : AppCompatActivity() {
 
     private fun onSocketEvent(event: OrderSocketEvent) {
         when (event) {
-            OrderSocketEvent.COMPLETED -> onOrderDelivered()
-            OrderSocketEvent.RATED -> reloadOrder()
+            // Both reload; the rating dialog follows from the fresh rating form.
+            OrderSocketEvent.COMPLETED, OrderSocketEvent.RATED -> reloadOrder()
         }
     }
 
     private fun reloadOrder() {
         order_id?.let { viewModel.orderDetailWithRating(it, showLoading = false) }
-    }
-
-    /** The order was delivered while the screen was open: reload it and offer to rate. */
-    private fun onOrderDelivered() {
-        reloadOrder()
-        if (deliveredDialog?.isShowing == true) return
-        deliveredDialog = DeliveryCompletedDialog.show(this, isParcel = true) { openRating() }
     }
 
     override fun onDestroy() {

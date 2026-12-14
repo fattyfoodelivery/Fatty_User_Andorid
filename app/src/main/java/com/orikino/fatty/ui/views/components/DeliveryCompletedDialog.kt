@@ -9,11 +9,16 @@ import com.orikino.fatty.databinding.LayoutConfirmCancelDialogBinding
 
 /**
  * "Delivery Completed!" dialog with Later / Rate Now, shown on the order and parcel detail screens
- * once the order is delivered. Reuses the shared confirm dialog layout.
+ * once the order is delivered. It can only be closed with a button. Reuses the confirm dialog layout.
  */
 object DeliveryCompletedDialog {
 
-    fun show(context: Context, isParcel: Boolean, onRateNow: () -> Unit): AlertDialog {
+    fun show(
+        context: Context,
+        isParcel: Boolean,
+        onLater: () -> Unit,
+        onRateNow: () -> Unit
+    ): AlertDialog {
         val binding = LayoutConfirmCancelDialogBinding.inflate(LayoutInflater.from(context))
         return AlertDialog.Builder(context).setView(binding.root).create().apply {
             window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -25,7 +30,10 @@ object DeliveryCompletedDialog {
             binding.ivClose.visibility = View.GONE
             binding.btnCancel.setText(R.string.txt_later)
             binding.btnContact.setText(R.string.txt_rate_now)
-            binding.btnCancel.setOnClickListener { dismiss() }
+            binding.btnCancel.setOnClickListener {
+                dismiss()
+                onLater()
+            }
             binding.btnContact.setOnClickListener {
                 dismiss()
                 onRateNow()
