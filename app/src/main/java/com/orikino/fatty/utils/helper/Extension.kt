@@ -411,8 +411,14 @@ fun getCurrentDate(): String {
     }
 }
 
-fun Int.toThousandSeparator() = String.format(Locale.US, "%,.2f", this)
-fun Double.toThousandSeparator() = String.format(Locale.US, "%,.2f", this)
+/** 10000 -> "10,000", 10000.5 -> "10,000.5", 10000.31 -> "10,000.31": decimals only when there are some. */
+fun Int.toThousandSeparator(): String = this.toDouble().toThousandSeparator()
+
+fun Double.toThousandSeparator(): String {
+    val format = java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols(Locale.US))
+    format.roundingMode = java.math.RoundingMode.HALF_UP
+    return format.format(this)
+}
 
 fun String.toReadableTime(): String {
     return try {

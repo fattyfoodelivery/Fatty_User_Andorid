@@ -268,7 +268,7 @@ class TrackParcelOrderMapBoxActivity : AppCompatActivity()/* , OnMapReadyCallbac
             track_parcel_order_bottom_sheet.tvExtraCover.gone()
             track_parcel_order_bottom_sheet.tvExtraCoverPrice.gone()
             track_parcel_order_bottom_sheet.imvExtraCover.gone()
-            track_parcel_order_bottom_sheet.tvExtraCoverCost.text = "0.0 ${if (data.currency_id == 1) "MMK" else "¥"}"
+            track_parcel_order_bottom_sheet.tvExtraCoverCost.text = "0 ${if (data.currency_id == 1) "MMK" else "¥"}"
         }
 
         setUpParcelPicturesRecyclerView(data)

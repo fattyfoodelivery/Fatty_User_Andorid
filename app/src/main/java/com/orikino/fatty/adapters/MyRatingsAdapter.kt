@@ -56,7 +56,7 @@ class MyRatingsViewHolder(
         )
         // The customer-facing order number, as on the order detail screen.
         binding.tvOrderId.text = context.getString(R.string.order_id) + " " + data.customer_order_id
-        binding.tvDate.text = formatRatedAt(data.rated_at)
+        binding.tvDate.text = formatRatedAt(data.rated_at, "MMM dd, yyyy | h:mm a") // as on My Orders
 
         val restaurant = data.target(RatingTargetVO.TYPE_RESTAURANT)
         val rider = data.target(RatingTargetVO.TYPE_RIDER)
@@ -66,6 +66,7 @@ class MyRatingsViewHolder(
             "/restaurant/",
             R.drawable.restaurant_default_img
         )
+        binding.rider.cvImage.apply { radius = layoutParams.width / 2f } // circle
         bindParty(
             binding.rider, rider,
             context.getString(R.string.txt_rider),

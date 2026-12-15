@@ -54,6 +54,7 @@ class OrderRatingSection(
             context.getString(R.string.txt_rating_restaurant),
             "/restaurant/", R.drawable.restaurant_default_img
         )
+        binding.rider.cvImage.apply { radius = layoutParams.width / 2f } // circle
         bindParty(
             binding.rider, ratedRider,
             context.getString(R.string.txt_rider),

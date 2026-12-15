@@ -142,8 +142,8 @@ class OrderHistoryViewHolder(
                 7 -> {
                     // Delivered and can still be rated: offer to rate (a skipped order too).
                     val showRateNow = data.restaurant_rating == null && data.rider_rating == null && data.can_rate != false &&
-                        // Food rates both, so both have to be switched on.
-                        data.setting?.is_rider_rating_enabled == true && data.setting.is_restaurant_rating_enabled == true
+                        // Offered while at least one of the two is switched on.
+                        (data.setting?.is_rider_rating_enabled == true || data.setting?.is_restaurant_rating_enabled == true)
                     binding.tvOrderActionsStatus.show()
                     binding.tvOrderActionsStatus.text =
                         ContextCompat.getString(

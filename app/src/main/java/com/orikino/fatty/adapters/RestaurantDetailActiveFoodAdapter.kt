@@ -1,5 +1,6 @@
 package com.orikino.fatty.adapters
 
+import com.orikino.fatty.utils.helper.toThousandSeparator
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -46,7 +47,9 @@ class RestaurantDetailActiveFoodAdapter(
         override fun setData(data: FoodVO, position: Int) {
             item = data
             binding.tvFoodName.text = data.toDefaultFoodName()
-            binding.tvPrice.text = data.food_price?.plus(" ").plus(PreferenceUtils.readCurrCurrency()?.currency_symbol)
+            // food_price arrives as text ("2100"); format it like every other price in the app.
+            val price = data.food_price?.toDoubleOrNull()?.toThousandSeparator() ?: data.food_price
+            binding.tvPrice.text = price?.plus(" ")?.plus(PreferenceUtils.readCurrCurrency()?.currency_symbol)
 
             /*if(PreferenceUtils.readCurrencyId()?.currency_id == 1) {
                 binding.tvPrice.text = data.food_price?.plus(" MMK")

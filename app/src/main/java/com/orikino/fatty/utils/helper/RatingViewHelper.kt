@@ -33,11 +33,11 @@ fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>
 }
 
 /** The API's "yyyy-MM-dd HH:mm:ss" rating time as "08 Dec 2026 | 11:56 AM"; unparsable text is kept. */
-fun formatRatedAt(ratedAt: String?): String {
+fun formatRatedAt(ratedAt: String?, pattern: String = "dd MMM yyyy | h:mm a"): String {
     if (ratedAt.isNullOrBlank()) return ""
     return try {
         val parsed = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(ratedAt)
-        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.US).format(parsed!!)
+        SimpleDateFormat(pattern, Locale.US).format(parsed!!)
     } catch (e: ParseException) {
         ratedAt
     }

@@ -17,6 +17,7 @@
         android:orientation="horizontal">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cv_image"
             android:layout_width="48dp"
             android:layout_height="48dp"
             app:cardCornerRadius="8dp"

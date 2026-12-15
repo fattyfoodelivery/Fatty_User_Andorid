@@ -281,7 +281,7 @@
     <string name="order_details">Order Details</string>
     <string name="opening_time">Opening time</string>
     <string name="closing_time">Closing time</string>
-    <string name="submit" >Submit</string>
+    <string name="submit">Submit</string>
     <string name="order_summary" >Order Summary</string>
     <string name="delivery_details">Delivery Details</string>
     <string name="item" >item(s)</string>

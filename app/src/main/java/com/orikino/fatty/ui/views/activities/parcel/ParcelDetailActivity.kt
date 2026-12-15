@@ -263,7 +263,7 @@ class ParcelDetailActivity : AppCompatActivity() {
             tv_extra_cover.visibility = View.GONE
             tv_extra_cover_price.visibility = View.GONE
             imv_extra_cover.visibility = View.GONE
-            tv_extra_cover_cost.text = "0.0 ${if(data?.currency_id == 1) "MMK" else "¥"  }"
+            tv_extra_cover_cost.text = "0 ${if(data?.currency_id == 1) "MMK" else "¥"  }"
         }*/
 
         /*if (data.have_review == 0) {
