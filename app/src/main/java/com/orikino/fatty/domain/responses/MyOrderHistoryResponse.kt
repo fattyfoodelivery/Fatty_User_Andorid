@@ -24,8 +24,10 @@ data class MyOrderHistoryResponse(
             /** The rating the customer gave; null until the order is rated. */
             val rider_rating: Rating?,
             val restaurant_rating: Rating?,
-            /** 1 when the customer skipped rating this order, so it is no longer offered. */
+            /** 1 when the customer skipped the rating dialog; the list still offers Rate Now. */
             val is_rating_skipped: Int?,
+            /** False when the backend refuses rating this order; null if the API doesn't say. */
+            val can_rate: Boolean?,
             /** Not sent per order: copied from the response's `setting` before display. */
             val setting: Setting? = null,
             val item_count: Int?,
