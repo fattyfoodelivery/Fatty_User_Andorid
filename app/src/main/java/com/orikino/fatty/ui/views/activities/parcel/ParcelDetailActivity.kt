@@ -34,6 +34,7 @@ import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.OrderStatusIds
+import com.orikino.fatty.utils.helper.bindRatingChip
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
 import com.orikino.fatty.utils.helper.showSnackBar
@@ -342,6 +343,12 @@ class ParcelDetailActivity : AppCompatActivity() {
         if (rider != null) {
             binding.cvRiderInfo.show()
             binding.tvRiderName.text = rider.rider_user_name
+            bindRatingChip(
+                binding.llRiderRating,
+                binding.ivRiderStar,
+                binding.tvRiderRating,
+                rider.average_rating
+            )
             Picasso.get()
                 .load(imageUrlProvider.get("/rider/".plus(rider.rider_image)))
                 .placeholder(R.drawable.fatty)

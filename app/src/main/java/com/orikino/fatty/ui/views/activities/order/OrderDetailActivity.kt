@@ -35,6 +35,7 @@ import com.orikino.fatty.utils.PreferenceUtils
 import com.orikino.fatty.utils.WarningDialog
 import com.orikino.fatty.utils.helper.fixCutoutOfEdgeToEdge
 import com.orikino.fatty.utils.helper.OrderStatusIds
+import com.orikino.fatty.utils.helper.bindRatingChip
 import com.orikino.fatty.utils.helper.gone
 import com.orikino.fatty.utils.helper.show
 import com.orikino.fatty.utils.helper.showSnackBar
@@ -139,7 +140,7 @@ class OrderDetailActivity : AppCompatActivity() {
         if (state.data.success == true) {
             orderInfoAdapter.setCurrency(if (state.data.data?.currency_id == 1) "MMK" else "¥")
             state.data.data?.foods?.let { orderInfoAdapter.setNewData(it) }
-            state.data.data?.restaurant?.let { bindRestaurantInfo(it) }
+            state.data.data?.let { bindRestaurantInfo(it) }
             state.data.data?.let { bindSendToReceiver(it) }
             state.data.data?.let { bindBillsInfo(it) }
             state.data.data?.let { bindOrderDetailInfo(it) }
@@ -263,6 +264,12 @@ class OrderDetailActivity : AppCompatActivity() {
         if (rider != null) {
             binding.cvRiderInfo.show()
             binding.tvRiderName.text = rider.rider_user_name
+            bindRatingChip(
+                binding.llRiderRating,
+                binding.ivRiderStar,
+                binding.tvRiderRating,
+                rider.average_rating
+            )
             Picasso.get()
                 .load(imageUrlProvider.get("/rider/".plus(rider.rider_image)))
                 .placeholder(R.drawable.fatty)
@@ -288,17 +295,26 @@ class OrderDetailActivity : AppCompatActivity() {
         return formattedDate
     }
 
-    private fun bindRestaurantInfo(data: RecommendRestaurantVO) {
-        binding.apply {
+    private fun bindRestaurantInfo(data: ActiveOrderVO) {
+        val restaurant = data.restaurant
+        if (restaurant != null) {
+            binding.llRestaurantContentOrder.show()
             Picasso.get()
-                .load(imageUrlProvider.get(("/restaurant/").plus(data.restaurant_image)))
+                .load(imageUrlProvider.get(("/restaurant/").plus(restaurant.restaurant_image)))
                 .placeholder(R.drawable.restaurant_default_img)
                 .error(R.drawable.restaurant_default_img)
                 .into(binding.imvRestaurant)
-            binding.tvRestaurantName.text = data.restaurant_name
-
-            //binding.tvOrderPrice.text = "${dat} ${if (data.currency_id == 1) "MMK" else "¥"}"
-            //binding.tvItemQty.text = "${foodOrderItemQty} ${if (data.item_qty?.equals(1) == true) "Item" else "Items"}"
+            binding.tvRestaurantName.text = restaurant.toDefaultRestaurantName()
+            binding.tvOrderPrice.text = if (data.currency_id == 1) {
+                "${data.item_total_price?.toThousandSeparator()} MMK"
+            } else {
+                "${data.item_total_price_yuan?.toThousandSeparator()} ¥"
+            }
+            val qty = data.item_qty ?: data.foods.size
+            val itemLabel = getString(if (qty == 1) R.string.txt_item else R.string.txt_items)
+            binding.tvItemQty.text = "$qty $itemLabel"
+        } else {
+            binding.llRestaurantContentOrder.gone()
         }
     }
     private fun bindSendToReceiver(data: ActiveOrderVO) {

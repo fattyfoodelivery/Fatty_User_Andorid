@@ -11,7 +11,6 @@ import com.orikino.fatty.domain.model.RatingCriteriaVO
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
-import java.util.TimeZone
 
 /** Fills [container] with one row per criterion: its label on the left and `star` filled stars on the right. */
 fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>) {
@@ -32,8 +31,8 @@ fun bindRatingCriteria(container: LinearLayout, criteria: List<RatingCriteriaVO>
     }
 }
 
-/** The API's "yyyy-MM-dd HH:mm:ss" rating time as "08 Dec 2026 | 11:56 AM"; unparsable text is kept. */
-fun formatRatedAt(ratedAt: String?, pattern: String = "dd MMM yyyy | h:mm a"): String {
+/** The API's "yyyy-MM-dd HH:mm:ss" rating time as "Dec 08, 2026 | 11:56 AM"; unparsable text is kept. */
+fun formatRatedAt(ratedAt: String?, pattern: String = "MMM dd, yyyy | h:mm a"): String {
     if (ratedAt.isNullOrBlank()) return ""
     return try {
         val parsed = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(ratedAt)
@@ -55,14 +54,13 @@ fun bindRatingChip(chip: View, star: View, label: TextView, rating: Double) {
     }
 }
 
-/** The API's UTC "2026-12-08T11:17:28.000000Z" in the phone's time zone, formatted like [formatRatedAt]. */
+/** Formats the API's "2026-12-08T11:17:28.000000Z" as "Dec 08, 2026 | 11:17 AM" without timezone conversion. */
 fun formatUtcTimestamp(timestamp: String?): String {
     if (timestamp.isNullOrBlank()) return ""
     return try {
         val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        parser.timeZone = TimeZone.getTimeZone("UTC")
         val parsed = parser.parse(timestamp) // ignores the fraction and "Z" after the seconds
-        SimpleDateFormat("dd MMM yyyy | h:mm a", Locale.US).format(parsed!!)
+        SimpleDateFormat("MMM dd, yyyy | h:mm a", Locale.US).format(parsed!!)
     } catch (e: ParseException) {
         timestamp
     }

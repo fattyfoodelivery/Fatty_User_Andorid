@@ -458,7 +458,7 @@
     <string name="txt_no_restaurant_ratings_yet">No ratings yet for this restaurant.</string>
     <string name="txt_rating_all">All</string>
     <string name="txt_rating_food">Food</string>
-    <string name="txt_rating_orders_count">Orders · %1$s</string>
+    <string name="txt_rating_orders_count">Orders(%1$s)</string>
     <string name="txt_sort_latest">Latest</string>
     <string name="txt_sort_highest_rated">Highest Rated</string>
     <string name="txt_rating_restaurant">Restaurant</string>

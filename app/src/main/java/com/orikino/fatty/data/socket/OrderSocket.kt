@@ -49,8 +49,8 @@ internal fun orderSocketOptions(authPayload: Map<String, String>): IO.Options = 
  * connection per orderId, ref-counted: [connect] opens it for the first caller and [disconnect]
  * closes it when the last one lets go.
  *
- * The host is the REST host with `boadmin.` replaced by `api.`, so it follows the dev/production
- * switch in `NetworkModule` (dev: `wss://api.foodelivery.click`).
+ * The host follows the dev/production switch in `NetworkModule`
+ * (dev: `wss://api.foodelivery.click`, prod: `wss://fatty-api.fattyfooddeli.com`).
  */
 @Singleton
 class OrderSocket @Inject constructor(
@@ -63,10 +63,17 @@ class OrderSocket @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val socketUrl: String
-        get() = "wss://" + retrofit.baseUrl().toString()
-            .substringAfter("://")
-            .substringBefore('/')
-            .replaceFirst("boadmin.", "api.")
+        get() {
+            val host = retrofit.baseUrl().toString()
+                .substringAfter("://")
+                .substringBefore('/')
+            val socketHost = if (host == "boadmin.fattyfooddeli.com") {
+                "fatty-api.fattyfooddeli.com"
+            } else {
+                host.replaceFirst("boadmin.", "api.")
+            }
+            return "wss://$socketHost"
+        }
 
     @Synchronized
     fun connect(orderId: String) {
